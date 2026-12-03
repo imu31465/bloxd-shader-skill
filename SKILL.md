@@ -1,113 +1,185 @@
 ---
 name: bloxd-shaderpack
-description: Create, modify, debug, optimize, validate, and package Bloxd.io WebGPU shader packs using WGSL and the current shader-pack API. Use for any Bloxd shaderpack request involving terrain, water, models, lighting, shadows, sky, clouds, textures, animation, pack.json, or shader errors.
+description: Create, modify, debug, optimize, validate, and package complete Bloxd.io WebGPU shader packs in WGSL. Use for terrain, water, models, lighting, shadows, sky, clouds, textures, animation, pack.json, and shader errors.
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Bloxd.io Shader Pack Development
 
-Use this skill whenever the task concerns a Bloxd.io shader pack. Produce working pack files, not just conceptual shader snippets, unless the user explicitly asks for an explanation only.
+Use this skill for every request to create, modify, debug, optimize, or explain a Bloxd.io shader pack. When the user asks to make a shader, deliver a complete pack or make the changes in the supplied project. Do not stop at a visual idea, pseudocode, or isolated hook snippet unless the user explicitly asks for that.
 
-## 1. Establish the actual target before coding
+The goal is both **valid WGSL for the Bloxd shader-pack loader** and a result that **visually matches the requested effect**. Passing one does not prove the other.
 
-1. Inspect the user's existing pack or repository first. Preserve working code, file naming, and unrelated features. Do not replace an existing pack wholesale merely to add one effect.
-2. Determine which render target and visual result the request concerns: Terrain, Liquid (water), Model, Earth Sky, cloud coverage/texture, or a combination.
-3. Translate visual language into concrete shader behavior. For example, "soft realistic clouds" requires coherent cloud masses, layered detail, controlled edges, and lighting variation; a flat random-noise threshold is not an adequate result.
-4. Check feasibility against the current API before promising an effect. Explain a hard API boundary briefly and implement the closest honest alternative.
-5. Ask a question only when a missing choice would materially change the implementation. Otherwise choose sensible defaults and proceed.
+## 1. Establish the target and preserve existing work
 
-## 2. Consult the bundled source documentation
+1. Inspect the user's pack or repository before changing it. Read the root `pack.json`, every `.wgsl` file, file ordering, existing helpers, and any supplied screenshots or reference images. Preserve unrelated features and the current naming/layout unless there is a concrete reason to change them.
+2. Identify which render targets are involved: Terrain, Liquid (water), Model, Earth Sky, cloud texture, or a combination. Do not assume a Terrain hook affects water or block models.
+3. Convert the request into explicit visual and technical acceptance criteria before coding. Define what should change, what must remain unchanged, which scene/materials show the effect, and what would count as a visibly successful result. See `references/visual-design.md`.
+4. Decide which parts are directly supported by the API, which are approximations, and which are impossible. Explain hard API limits before implementing a substitute.
+5. If an important choice is missing but a reasonable default is obvious, choose the default and proceed. Ask only when a choice materially changes the result or cannot be inferred.
 
-The full Japanese source documentation is included in this skill repository at `references/upstream/ja/00-full.md`. It is the generated aggregate of all 83 Japanese source pages and is available offline. Normal shader creation, implementation, and debugging must use this bundled document first; do not make access to the documentation website a prerequisite.
+## 2. Read and resolve the documentation before coding
 
-Before non-trivial work:
+The full Japanese source documentation is bundled offline at `references/upstream/ja/00-full.md`. It is the primary local reference. Do not make access to the documentation website a prerequisite for ordinary shader work.
 
-1. Search `references/upstream/ja/00-full.md` for the relevant hook, API symbol, field, diagnostic, feature, or visual effect.
-2. Read the surrounding section and the associated examples or caveats. The document contains the Getting Started, API Reference, Guides, Recipes, Troubleshooting, Internals, and History material.
-3. Consult `references/api-v5.md`, `references/sky-clouds-sun.md`, and `references/validation-and-packaging.md` for the skill's condensed implementation rules.
-4. Read `references/upstream-sync.md` when checking the pinned source revision or when the bundled docs may be outdated.
+For every non-trivial task:
 
-The upstream project is retained as the source of truth for updates and attribution:
+1. Search the bundled document for the exact hook, function, structure, field, macro, texture ID, diagnostic, guide, or recipe that the implementation will use. Read the complete surrounding section, not just a search-result fragment. When shell search is available, use `rg -n` or an equivalent search; otherwise use file search/read tools.
+2. Read `references/api-v5.md`, `references/sky-clouds-sun.md`, `references/visual-design.md`, and `references/agent-workflow.md` as applicable. Follow cross-references into the full bundled documentation.
+3. Verify exact signatures, field availability, return values, and hook call-site restrictions from the API reference. Never infer an API from its name.
+4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The bundled Japanese aggregate was compared against the current upstream Japanese aggregate on 2026-12-04 and matched exactly. The most recent upstream commit at that check only added the Korean localization; do not claim that the game runtime itself was checked.
+5. Resolve conflicting documentation in this order:
+   - The actual target game's live shader validator/header and compilation result, when available.
+   - The current API v5 reference pages for hooks, functions, structures, variants, restrictions, texture API, lighting, and pack format.
+   - The bundled Japanese source snapshot.
+   - Guides and recipes, after checking their code against the current API pages.
+   - Internals/reverse-engineering notes, which are hypotheses or build-specific observations unless separately verified.
+6. Do not blindly copy examples. The bundled source includes research notes and some older guide material that can conflict with v5. In particular, reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hooks, and unsupported fields. Re-derive any recipe that disagrees with the current API contract. Check every copied normalization, division, conditional expression, and type conversion for zero/NaN hazards.
+
+Source project for attribution and update checks:
 
 - Repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
-- Japanese documentation: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/README/
-- English documentation: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/en/README/
+- Japanese docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/README/
+- English docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/en/README/
 
-Only consult live upstream pages when checking for changes or updating the bundle, not as the only source for ordinary development. The website and source repository can temporarily differ during publication; inspect the latest source revision and report discrepancies rather than silently mixing versions.
+The documentation is unofficial and AI-assisted. A documentation example is not proof that code compiles on the target game build.
 
-Treat API references and the engine-provided header as the supported contract. Treat `internals/` material as implementation research, not a promise that private implementation details are stable. Use the English edition when a Japanese explanation is unavailable.
+## 3. Select the correct hook
 
-The documentation is unofficial and AI-assisted. Never claim that a shader is verified merely because it follows an example in the docs; real in-game loading and WebGPU compilation are the final check.
+There are ten standard hooks: Terrain / Liquid / Model × Vertex / Surface / Light, plus `bloxdSkyLight`. `bloxdCloudTexture` is an additional optional bake hook. Every hook is optional; an omitted hook preserves the engine default for that stage.
 
-## 3. Non-negotiable API rules
+| Target | What it renders | Choose these hooks |
+|---|---|---|
+| Terrain | Blocks except water and block models | `bloxdTerrainSurface` for material colour/alpha/emission; `bloxdTerrainLight` for final lighting; `bloxdTerrainVertex` for vertex displacement in allow mode only |
+| Liquid | Water | `bloxdLiquidSurface`, `bloxdLiquidLight`; `bloxdLiquidVertex` only for allow-mode geometry changes |
+| Model | Block models, items, players, mobs, NPCs, armour, cosmetics | `bloxdModelSurface`, `bloxdModelLight`; `bloxdModelVertex` only for allow-mode geometry changes |
+| Earth Sky | Earth sky colour | `bloxdSkyLight` |
+| Clouds | The engine's cloud field | `bloxdCloudTexture` plus the documented cloud-texture accessors and Sky coverage control |
 
-The current documented target is WebGPU shader-pack API v5. Re-check the source docs for changes before relying on this snapshot.
+Important: if Liquid hooks are absent, Terrain hooks do not take over water. Model hooks affect far more than placed block models; filter with `flags` when needed. Sky hooks do not control skyboxes or the geometry of the sun, moon, or stars.
 
-- `pack.json` must be a JSON object at the archive root. `apiVersion` must be the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. Do not add unsupported manifest fields and assume they have an effect.
-- Packs are WGSL, not GLSL. Pack code cannot run JavaScript or make network requests.
-- The nine material hooks are Terrain / Liquid / Model × Vertex / Surface / Light. The tenth standard hook is `bloxdSkyLight`. `bloxdCloudTexture` is an additional optional bake hook, required when using the cloud-texture accessors.
-- All eight variants must validate: `strict` and `allow` × `terrain`, `liquid`, `model`, and `sky`.
-- Most games use strict policy. Vertex hooks are forbidden in strict variants; put each vertex-hook definition and all code reachable only from it behind `#ifndef BLOXD_STRICT`. Do not make general pack behavior depend on vertex movement.
-- `BLOXD_ALPHA` is conditional. Guard accesses to `BloxdSurface.alpha` with `#ifdef BLOXD_ALPHA`.
-- `BLOXD_SCENE_DEPTH` is defined for Liquid variants. Guard `bloxdOpaqueBehind()` with `#ifdef BLOXD_SCENE_DEPTH`, and keep its call graph out of other variants.
+## 4. Non-negotiable API and WGSL rules
+
+The documented target is shader-pack API v5. Confirm this against the target build when possible.
+
+### Pack and hook contract
+
+- The archive must contain `pack.json` at its root. `apiVersion` is the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. `description`, when supplied, must be non-empty. `keepCircleShadows` is an optional boolean.
+- Packs contain WGSL, not GLSL. Do not emit JavaScript, shader includes, external network requests, or custom runtime code as if the loader supported them.
+- Hook signatures must match the current reference exactly. Hook inputs are read-only. Copy to a `var` before changing a value.
+- Do not construct output structs directly and do not declare uninitialized output structs. Start from `bloxdDefaultVertex`, `bloxdDefaultSurface`, `bloxdDefaultLight`, or `bloxdDefaultSkyLight`. A Light hook may use a copy of its first `BloxdSurface` argument where appropriate.
+- Do not declare your own textures or samplers. The engine binds its resources. Use the documented texture API, built-in noise, or cloud-texture hook.
+- Do not declare custom identifiers beginning with `bloxd`. Use a distinctive pack prefix such as `pack` or `sp`. Keep helper names unique because all WGSL files are concatenated into one module in lexicographic path order.
+- `bloxdTexel`, `bloxdTextureSize`, and `bloxdTexelNeighbourhood` are Surface / Light facilities, not Vertex or Sky facilities. `bloxdSky` is callable from Surface / Light, not from `bloxdSkyLight`. `bloxdSetCloudCover` is callable only from `bloxdSkyLight`.
+- `bloxdOpaqueBehind()` is available only in Liquid variants and must be guarded by `#ifdef BLOXD_SCENE_DEPTH`. Keep every function that can reach it inside the same guard.
 - `BLOXD_LIGHTING` was removed in v5. Use the runtime function `bloxdLit()`.
-- Do not declare your own identifiers beginning with `bloxd`, except for the documented hook names. Use a distinct prefix such as `pack` or `sp` for helpers and constants.
-- Do not declare your own textures or samplers. Use the supported texture API, built-in noise functions, or cloud-texture hook as appropriate.
-- Do not construct output structs directly or leave them uninitialized. Start from `bloxdDefaultVertex`, `bloxdDefaultSurface`, `bloxdDefaultLight`, or `bloxdDefaultSkyLight`; modify a mutable copy. A Light hook may also begin with a copy of its first `BloxdSurface` argument where the documented API permits it.
-- Hook signatures and field availability must match the current API exactly. Do not assume a field exists in all variants.
-- `bloxdTexel`, `bloxdTextureSize`, and `bloxdTexelNeighbourhood` are Surface / Light facilities, not Vertex or Sky facilities. `bloxdSky` is callable from Surface / Light, not from the Sky hook. `bloxdSetCloudCover` is callable only from `bloxdSkyLight`.
 
-## 4. Sky, clouds, and sun: distinguish what is controllable
+### Eight required compile variants
 
-This distinction is essential; never promise that a shader pack can reshape the sun.
+The loader validates all eight combinations:
 
-- `bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky` controls the colour of the Earth sky. A safe starting point is `bloxdDefaultSkyLight(sky)`, followed by deliberate changes to its `colour`.
-- The Sky hook does **not** control skyboxes or the actual sun, moon, and star geometry. Those are drawn after the hook. Their opacity fields in `BloxdSkyIn` are observations, not writable controls over their shape.
-- A sun disc cannot be made diamond-shaped, stretched, replaced with a custom texture, or directly recoloured through the documented shader-pack hooks. State this limitation plainly. Do not fake a claimed sun replacement with an unrelated screen-space effect.
-- Cloud coverage can be controlled from the Sky hook using `bloxdSetCloudCover(cover)`, where 0 is clear and 1 is full cover; the last call wins. The engine draws celestial objects only in the remaining clear portions.
-- The optional `bloxdCloudTexture(texel: vec2i) -> f32` hook creates a 512×512 cloud texture once per texel outside the normal render pass. Use `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` to read it. Make the bake function periodic over 512 texels to avoid seams; animate by offsetting lookups rather than assuming the baked texture updates every frame.
-- The cloud-texture hook has a restricted call environment: built-in noise functions are available, but texture accessors, derivatives, `discard`, frame-uniform helpers (such as `bloxdEyePosition`), and `bloxdWorldPosition` are not.
-- `bloxdSky(direction)` samples sky colour for effects such as approximate sky reflections from Surface / Light hooks. It does not grant control over celestial geometry.
-- Use the eight documented noise functions where appropriate: `bloxdValueNoise2d`, `bloxdValueNoise2dLattice`, `bloxdValueNoise3d`, `bloxdValueNoise2dSlope`, `bloxdGradientNoise2d`, `bloxdGradientNoise2dPeriodic`, `bloxdGradientNoise3d`, and `bloxdGradientNoise4d`. Verify their exact signatures in the current Functions reference before use.
+- `allow.terrain`, `allow.liquid`, `allow.model`, `allow.sky`
+- `strict.terrain`, `strict.liquid`, `strict.model`, `strict.sky`
 
-For cloud visuals, build coherent large-scale forms first, then add smaller detail. Use smooth density transitions and avoid isolated speckles, harsh binary cutouts, or a single unlayered noise field unless explicitly requested.
+| Guard | Present in | Required treatment |
+|---|---|---|
+| `#ifndef BLOXD_STRICT` | allow variants only | Put each Vertex hook and all code reachable only from it behind this guard. Also guard `discard`. |
+| `#ifdef BLOXD_ALPHA` | all Liquid variants and allow Terrain / Model | Guard all reads/writes of `BloxdSurface.alpha`. |
+| `#ifdef BLOXD_SCENE_DEPTH` | all Liquid variants | Guard every call to `bloxdOpaqueBehind()` and the call graph that reaches it. |
 
-## 5. Coordinate, time, lighting, and shadow rules
+Do not assume a definition available in one variant exists in another. `BLOXD_STRICT` controls whether Vertex hooks and `discard` are allowed; `BLOXD_ALPHA` controls a conditional struct field; `BLOXD_SCENE_DEPTH` controls Liquid scene-depth access.
 
-- Use `bloxdWorldPosition(position)` when an effect must remain anchored to world coordinates. Render coordinates are kept near the camera and can shift as the player moves.
-- `bloxdSeconds()` is elapsed page time, not the world's day/night clock. Do not assume it creates a day/night cycle.
-- `bloxdSunDirection()` can be zero when there is no sun. Check its length before normalizing. The moon direction is documented as the opposite vector, but meaningful movement depends on the world actually updating its sun direction.
-- Prefer `bloxdShadow()` and `bloxdShadowDirection()` for engine-provided sun/moon shadow information. `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` support limited view-ray shadow approximations; they do not expose a custom shadow map.
-- Preserve the engine's lighting, fog, emission, enchantment, and overlay behavior unless the request calls for replacing it. If rebuilding a Light hook, account for emission and apply fog in the correct place; consult the Lighting reference rather than guessing.
+### Other WGSL restrictions
 
-## 6. Implementation workflow
+- Do not use `@` attributes, `enable`, `requires`, `override`, atomics, or f16 types.
+- Do not use `@builtin` inputs such as `fragCoord` or `vertex_index`; they are not exposed by this pack API.
+- Do not declare module-scope `let`; use module-scope `const` or `var`.
+- Preprocessor support is limited to `#define NAME` (no value), `#ifdef`, `#ifndef`, `#else`, and `#endif`. Put directives at the start of a line.
+- `discard` is forbidden in strict variants. Do not rely on it for a general-purpose pack.
+- Do not use undocumented internal helpers such as `bloxdFragmentBlockPosition` in new work. Prefer documented `flags` or `bloxdWorldPosition`.
+- Do not assume familiar GLSL functions, implicit casts, constructors, or operator precedence. Write valid WGSL types explicitly and parenthesize bitwise expressions.
 
-1. **Inspect**: read all existing `pack.json` and `.wgsl` files. Check file order, helper names, current API version, and any existing errors.
-2. **Plan**: map each requested effect to a supported hook and identify strict-mode, alpha, depth, texture, and performance constraints.
-3. **Implement**: make the smallest coherent change. Keep helper names collision-resistant. Separate files by concern when useful, remembering that all WGSL files are concatenated into one module in path order.
-4. **Review statically**: verify signatures, types, conditional fields, allowed call sites, reserved names, WGSL syntax, and the full eight-variant matrix.
-5. **Package**: provide a root-level `pack.json` and the necessary `.wgsl` files. Keep the archive within the current documented limits (currently: 256 WGSL files, 256 KB total WGSL source, 64 KB manifest, 32 MB ZIP, 1,024 ZIP entries). Use UTF-8 and avoid duplicate ZIP paths, Zip64, split, or encrypted archives.
-6. **Test in game**: load the folder or ZIP in Settings → Shader Pack, inspect the loader's errors, reload the page, confirm the ready status, and test both strict and allow games where relevant. Confirm the visual result in the actual target environment.
-7. **Report honestly**: distinguish code review from actual in-game verification. List files changed, what each effect does, what could not be tested, and any API limitations.
+## 5. Coordinates, flags, textures, lighting, and time
 
-## 7. Output expectations
+### Coordinate spaces
 
-For a creation request, deliver a complete usable pack structure, not only a code fragment:
+- Render positions are camera-relative and may shift as the player moves. For world-anchored patterns, use `bloxdWorldPosition(position)` or the documented render-offset conversion.
+- Use `localPosition` for model-local effects. It is zero for Terrain and Liquid.
+- Use UV coordinates only for texture-local effects. Respect `textureRotation` and mip level when sampling.
+- Do not use render-space coordinates for a persistent world pattern; check chunk/origin boundaries for visible swimming or popping.
+- `bloxdSeconds()` is elapsed page time, not the world's day/night clock. The documented default sun may be static.
 
-```text
-my-pack/
-├── pack.json
-├── pack.wgsl
-└── [optional additional .wgsl files]
-```
+### Flags and textures
 
-Include full contents for created or modified files when working outside a directly editable repository. When editing a repository, make the changes in place and summarize the exact paths. Prefer a minimal working baseline before layering complex effects. Do not mark TODO placeholders as completed features.
+- `BloxdFlags` is a set of independent booleans, not a mutually exclusive enum. Multiple flags may be true at once; for example, sandstone may be both `sand` and `rock`, and Rocky Dirt may be both `dirt` and `rock`. Do not write mutually exclusive `else` chains unless that is intentional.
+- Model hooks see placed block models, held/dropped/thrown items, lifeforms, armour, and cosmetics. Use `placed`, `held`, `dropped`, `thrown`, `lifeform`, `slab`, `stairs`, and `flat` to target the intended subset.
+- `surface.colour` already includes sampled texture colour, tint, and baked AO. Preserve it as the baseline instead of accidentally multiplying the same texture/tint/AO twice.
+- `textureId == 0` can mean a model's own texture (such as a player or mob skin), not simply "no texture". `bloxdTexel` behaves according to the rendering pipeline. Named `bloxdTextureId*` constants identify atlas textures only.
+- `bloxdTexel` applies the current face's `textureRotation` even when another texture ID is sampled. Account for this when sampling another atlas texture. Read the texture API before writing texture effects.
 
-For visual requests, judge the result against the requested visual language, not just whether WGSL compiles. If the result is technically valid but visually unlike the request, revise the algorithm rather than defending it.
+### Lighting and shadows
 
-## 8. Source attribution
+- For additive or modest lighting changes, start from `bloxdDefaultLight(surface, light)` and modify its colour. This preserves the engine's overlay, enchantment, lighting, emission, and fog order.
+- When replacing lighting, deliberately account for `bloxdLitColour`, `bloxdShading`, `bloxdWorldLight`, `surface.emission`, and fog. Emission is added after lighting and before fog in the default path. Do not double-apply fog to an already fogged default result.
+- `bloxdLit()` is a runtime boolean. When lighting is off, use a deliberate fallback, usually the default light path.
+- Use `bloxdShadow()` for engine-computed sun/moon shadowing and `bloxdShadowDirection()` for the shadow-casting light direction. These are distinct from merely reading `skyLight`.
+- `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` are limited view-ray shadow samples, not a custom shadow map.
+- Check `length(bloxdSunDirection())` before normalizing. Never rely on `select()` to protect an invalid division or normalization: WGSL expressions passed to `select` can still be evaluated. Use an explicit `if` branch for zero-sensitive calculations.
 
-This skill is adapted from the Bloxd.io shader-pack documentation by imu31465. The source documentation is licensed CC BY-SA 4.0; this skill is distributed under the same license. Credit the source when redistributing or adapting this material.
+## 6. Sky, clouds, and hard capability limits
+
+- `bloxdSkyLight(sky)` changes Earth-sky colour. The engine draws fog, stars, sun, and moon over it afterward.
+- `BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` are input observations, not writable geometry controls.
+- The documented hooks cannot reshape, resize, texture, replace, or directly recolour the actual sun disc, moon, or stars. They also cannot replace the skybox. Do not promise a diamond sun, custom sun sprite, custom moon, or space skybox.
+- `bloxdSetCloudCover(cover)` changes cloud coverage from 0 (clear) to 1 (fully covered); it does not create a custom cloud shape by itself.
+- `bloxdCloudTexture(texel)` bakes a 512×512 cloud texture once per texel outside the normal render pass. Make the field periodic over the texture size. Animate by offsetting later lookups; do not assume the baked texture is regenerated every frame.
+- In the bake hook, use only the documented available noise functions. Texture accessors, derivatives, `discard`, frame-uniform helpers such as `bloxdEyePosition`, and `bloxdWorldPosition` are unavailable.
+- For cloud work, implement coherent large masses, open gaps, smooth edges, multi-scale detail, and stable motion. A single hard-threshold noise layer usually reads as speckle/camouflage, not clouds. See `references/visual-design.md`.
+
+Other important limitations: no custom textures/samplers, no general-purpose screen-space or post-process hook, no scene-colour input, no general scene-depth input, no custom shadow map, no true SSR/refraction, and no post-process bloom/DOF/chromatic aberration. `bloxdOpaqueBehind()` is a Liquid-only depth query and does not grant general scene depth. See the bundled Constraints guide before promising these effects.
+
+## 7. Design and implement
+
+Follow `references/agent-workflow.md` and `references/visual-design.md`.
+
+1. Write a short design plan: visual criteria, target hooks, coordinate spaces, relevant API, strict-mode constraints, expected cost, and known approximations.
+2. Start with the smallest working baseline. Preserve default output wherever possible and add only the hooks the requested effect needs.
+3. Implement the effect as a coherent system, not a pile of unrelated constants. Name exposed tuning constants clearly and define their units/ranges in comments.
+4. Keep geometry displacement, surface material changes, and final-light changes separate. Do not put every effect into a Light hook by default.
+5. Make the smallest coherent change to an existing pack. Preserve its current functions and behaviour unless the task explicitly replaces them.
+6. For multi-file packs, split by concern only when useful; remember files are concatenated lexicographically and duplicate declarations collide.
+7. Use conservative defaults and clamp values where needed. Check zero-length vectors, divisions, `pow` inputs, coordinate wrapping, alpha, and out-of-range sampling.
+8. Optimize only after the intended visual effect exists. Reduce expensive noise, loops, derivatives, texture samples, and distance work based on actual profiling rather than speculation.
+
+## 8. Validation is a gate, not a claim
+
+Perform the strongest checks the available environment permits, in this order:
+
+1. Run `python scripts/validate_pack.py <pack-folder-or-zip>` for manifest, archive, encoding, and documented size-limit checks.
+2. Review the complete WGSL source for exact signatures, field availability, preprocessor guards, call-site reachability, reserved names, language restrictions, duplicate declarations, and safe arithmetic.
+3. Validate all eight API variants. The local pack validator does not compile WGSL; the target game's validator is authoritative.
+4. Compile in the real browser/WebGPU environment or use the target game's shader-pack loader when available. Fix every error and repeat the full eight-variant check.
+5. Load the pack from Settings → Shader Pack. After selecting it, reload the page when the loader requests it; confirm the ready status.
+6. Compare the actual result to the acceptance criteria in multiple relevant scenes. For example, check different materials, day/night or shadow conditions, water angles/shoreline, model categories, and chunk/origin boundaries as relevant. Record FPS before/after when the effect is expensive.
+7. If the result is technically valid but visually wrong, revise the algorithm. Do not mark it complete merely because it compiled or resembles the idea in your imagination.
+
+Never claim static validation, WebGPU compilation, in-game loading, visual confirmation, or performance testing unless that specific check was actually performed. If access to the game is unavailable, deliver the best complete pack and state exactly which checks remain unperformed. The final answer must distinguish static review from actual in-game verification.
+
+## 9. Delivery requirements
+
+For a creation request, provide a complete usable structure, usually:
+
+    my-pack/
+    ├── pack.json
+    └── pack.wgsl
+
+Include any additional `.wgsl` files only when useful. Put `pack.json` at the root of the final ZIP, not inside an extra wrapper folder. Validate the final folder and the exact ZIP that is delivered.
+
+Report the exact files created or changed, what each hook does, how the visual criteria were addressed, the validation level actually achieved, and any unimplemented API-limited feature. Do not leave TODO placeholders or silently substitute an unrelated effect.
+
+## 10. Source attribution
+
+This skill is adapted from the Bloxd.io shader-pack documentation by imu31465. The source documentation is licensed CC BY-SA 4.0; this skill is distributed under the same license. Retain attribution and apply CC BY-SA 4.0 to adaptations.

@@ -11,7 +11,7 @@ It is designed to make an AI coding assistant use the actual Bloxd shader-pack A
 - API v5 hooks, structures, lighting, shadows, textures, and noise
 - Strict / allow variants and conditional fields
 - Cloud-texture generation and sky coverage
-- Visual design, performance, troubleshooting, testing, and ZIP packaging
+- Visual design criteria, coordinate spaces, procedural shapes, performance, troubleshooting, in-game iteration, and ZIP packaging
 
 ## Important capability boundary
 
@@ -33,7 +33,7 @@ The complete Japanese source documentation is bundled locally at `references/ups
 
 ## Use
 
-Ask the assistant to create or modify a Bloxd shader pack and describe the desired look or behavior. The skill instructs it to inspect existing pack files, consult the current API documentation, implement a complete pack, and distinguish static review from real in-game testing.
+Ask the assistant to create or modify a Bloxd shader pack and describe the desired look or behavior. The skill requires it to inspect existing files, translate the request into observable visual acceptance criteria, map each effect to the correct hook and coordinate space, check the exact API contract, implement a complete pack, validate packaging, and iterate against actual in-game visuals when access is available. It explicitly separates static/package checks from WGSL compilation, game loading, and visual confirmation.
 
 ## Included files
 
@@ -41,10 +41,14 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `references/upstream/ja/00-full.md` — bundled full Japanese documentation snapshot for offline reference
 - `references/api-v5.md` — hook, variant, manifest, and API quick reference
 - `references/sky-clouds-sun.md` — Earth sky, cloud texture, and celestial limitations
+- `references/visual-design.md` — visual acceptance criteria, procedural field design, clouds, water, materials, and quality review
+- `references/agent-workflow.md` — end-to-end AI execution gates from inspection to verified delivery
 - `references/validation-and-packaging.md` — implementation, testing, and packaging workflow
 - `references/upstream-sync.md` — pinned source revision and known site/index discrepancies
 - `scripts/sync_upstream_docs.py` — refreshes the bundled documentation from upstream
-- `scripts/validate_skill.py` and `scripts/package_skill.py` — validate and build both distributions
+- `scripts/validate_skill.py` — validate skill metadata, links, required resources, and source snapshot
+- `scripts/validate_pack.py` — check user pack manifest, ZIP layout, UTF-8, and documented size limits (not a WGSL compiler)
+- `scripts/package_skill.py` — build both skill distribution formats
 - `examples/minimal/` — minimal API v5 starter pack
 
 ## Releases
@@ -59,11 +63,11 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 
 ### Publish a new version
 
-1. Update `metadata.version` in `SKILL.md` and add the changes to `CHANGELOG.md`.
-2. Commit and push the versioned content to `main`.
-3. Push the version update to `main`. The **Release skill packages** workflow automatically checks whether that version has already been published and creates a new GitHub Release when needed.
-4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the matching version (for example, `1.0.0`).
-5. The workflow validates the skill, builds both archives, and publishes a GitHub Release. The release version must match `metadata.version`. Existing versions are not silently replaced.
+1. Update `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`.
+2. Run `python scripts/validate_skill.py` and `python scripts/package_skill.py` locally; CI repeats both checks.
+3. Merge the versioned changes into `main`. The **Release skill packages** workflow reads `metadata.version`, validates the skill, builds both archives and automatically creates the matching GitHub Release if it does not already exist.
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.0`).
+5. Confirm the workflow succeeded and that the Release page contains the `.zip`, `.skill`, and `SHA256SUMS` assets. Updating files without confirming the published Release is not a completed distribution.
 
 Do not reuse an already-published version tag.
 

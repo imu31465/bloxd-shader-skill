@@ -1,0 +1,104 @@
+# Visual Design and Quality Bar
+
+This guide translates visual requests into shader behaviour and defines what "looks right" means. A syntactically correct shader that produces the wrong visual result is not complete.
+
+## 1. Turn visual language into observable properties
+
+For each requested effect, define at least three acceptance criteria. Prefer statements that can be judged in a screenshot or repeatable scene:
+
+- Shape: large/small forms, silhouette, edge softness, spacing, and scale.
+- Material response: base colour, roughness-like highlight behaviour, transparency, emission, and light response.
+- Spatial behaviour: world-anchored, model-local, surface-local, or view-dependent.
+- Temporal behaviour: static, periodic, flowing, wind-driven, or reactive.
+- Scene coverage: which materials, entities, view angles, and game modes should show it.
+- Exclusions: which objects must remain unchanged.
+- Failure signs: speckle, camouflage, visible tiling, harsh binary edges, swimming patterns, flicker, clipping, overexposure, double fog, or lost texture detail.
+
+Do not translate adjectives directly into arbitrary constants. First determine which observable property the adjective describes.
+
+## 2. Choose the correct coordinate system
+
+| Coordinate | Use it for | Common failure |
+|---|---|---|
+| Render position | Short-lived local calculations near the camera | Patterns move or pop as the render origin shifts |
+| World position | Terrain-wide patterns, world-space animation, stable waves | Large floating-point coordinates can lose precision |
+| Model `localPosition` | Surface patterns attached to a model | It is zero for Terrain and Liquid |
+| UV | Detail tied to the sampled texture | Rotations, tiling, and mip changes are ignored |
+| Sky direction / screen position | Sky-hook-specific atmospheric effects | Mistaking sky screen pixels for a full-screen post-process input |
+
+Use `bloxdWorldPosition(position)` when the pattern must remain attached to the world. Keep high-frequency calculations in a local coordinate frame where possible. Check continuity at chunk and render-origin boundaries.
+
+## 3. Shape procedural patterns from large to small
+
+A robust procedural material or cloud field normally has:
+
+1. A low-frequency field establishing the main masses and empty regions.
+2. A medium-frequency field shaping the boundaries and internal forms.
+3. A restrained high-frequency term adding fine detail.
+4. Smooth transitions, with thresholds and widths chosen for the target scale.
+5. Stable coordinate wrapping and, for animated effects, temporally continuous sampling.
+
+Use domain warping only when it improves the silhouette. Do not stack many unrelated octaves just to make the shader look complicated. A single unlayered hard-threshold noise field often resembles speckles, foam, or camouflage.
+
+Keep noise coordinates, frequencies, and thresholds in named constants. State their approximate world/texture scale in comments. Check the exact built-in noise function signatures in the bundled Functions reference; do not assume a GLSL or library signature.
+
+## 4. Clouds: shape first, coverage second
+
+Bloxd exposes a specific cloud-texture path:
+
+- Define `bloxdCloudTexture(texel: vec2i) -> f32` to generate the 512×512 baked cloud field when using cloud-texture accessors.
+- Use the documented `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` functions for cloud-field queries. Check their exact signatures and meanings in the current Functions section before coding.
+- Make the baked field periodic across the full texture extent. Test the horizontal and vertical wrap seams.
+- The bake runs once per texel outside the normal render pass. Animate later lookup coordinates with smooth offsets; do not assume the bake function runs every frame.
+- `bloxdSetCloudCover` controls how much sky is covered. It does not, on its own, create a custom cloud silhouette.
+
+Visual acceptance for a natural cloud field:
+
+- A few connected broad masses are visible at the main viewing scale.
+- Clear gaps are large enough to read as sky, rather than a uniformly noisy veil.
+- Boundaries have soft, varied transitions; no obvious one-pixel or checkerboard cutouts.
+- Medium-scale billows support the broad silhouette instead of destroying it.
+- Fine detail is restrained and does not turn the field into static or camouflage.
+- Movement is continuous, slow enough to read as cloud drift, and does not jump at wrap boundaries.
+- Coverage and density changes preserve the large-scale composition.
+- The overall result is visibly cloud-like in an in-game screenshot, not merely a noise texture.
+
+Cloud bake restrictions matter: do not call texture accessors, derivatives, `discard`, frame-wide uniform functions, or `bloxdWorldPosition` from the bake hook. Use only helpers documented as available there.
+
+## 5. Lighting and material effects
+
+- Preserve `surface.colour` as the baseline. It already contains sampled texture colour, tint, and baked AO.
+- Use `BloxdFlags` to isolate the intended material class. Flags can overlap; do not assume `sand`, `rock`, `dirt`, and `vegetation` are mutually exclusive.
+- Use `bloxdDefaultSurface` when adjusting material colour/emission/alpha. Preserve enchantment and overlay data unless intentionally changing them.
+- For modest highlights or colour grading, start from `bloxdDefaultLight` and add a controlled adjustment.
+- For custom lighting, use documented v5 lighting functions and fields. Account for the order of overlay, shading, enchantment, world light, emission, and fog.
+- Keep specular response bounded and material-aware. A bright highlight on every block makes the result look wet or metallic even when that is not requested.
+- Check zero sun vectors before normalizing. Use `bloxdShadowDirection` for the engine's shadow-casting direction rather than assuming it always equals a valid visible sun vector.
+- Avoid adding fog twice. If discarding the default final colour and rebuilding from albedo, explicitly reconstruct fog and emission in the correct order.
+
+## 6. Water and liquid effects
+
+- Water requires Liquid hooks; Terrain hooks do not modify it.
+- Use Surface / Light for colour, alpha, absorption, and lighting response. Guard `alpha` with `BLOXD_ALPHA`.
+- `bloxdOpaqueBehind()` can estimate depth/thickness only in Liquid variants and only behind `BLOXD_SCENE_DEPTH`.
+- This does not provide scene colour. Do not claim true refraction or terrain-to-terrain SSR.
+- Use `bloxdSky(direction)` for sky-derived reflections and a restrained Fresnel weight when appropriate; label it as a sky reflection approximation.
+- Vertex waves alter geometry and are allow-only. A general-purpose pack must provide a valid strict fallback by guarding the entire Vertex hook path.
+- Test top-down, grazing angles, shoreline, underwater view, and night. Water is not validated from one camera angle.
+
+## 7. Models and entity effects
+
+Model hooks also affect items, held objects, dropped/thrown items, players, mobs, NPCs, armour, cosmetics, and block models. Use `flags` to scope the effect before applying it. Use `localPosition` for model-attached patterns. Test first-person held items and player skins separately from placed models; `textureId == 0` can represent model-owned textures.
+
+## 8. Sky and celestial effects
+
+`bloxdSkyLight` changes Earth-sky colour, and `bloxdSetCloudCover` controls coverage. The actual sun disc, moon, stars, and skybox geometry are outside the documented hook path. Do not use a screen-space approximation and then describe it as a true sun replacement. For a request such as a diamond-shaped sun, explain that this requires changing the game renderer or another system outside this shader-pack API.
+
+## 9. Animation, performance, and iteration
+
+- Use `bloxdSeconds()` for shader animation, not for claims about the world's day/night state.
+- Animate coordinates smoothly and keep patterns periodic where needed.
+- Avoid time-dependent threshold changes that make edges flicker.
+- Start with low sample counts. Profile before adding expensive loops, hash functions, texture samples, derivatives, or repeated trigonometry.
+- Use fixed camera positions and consistent scenes for before/after comparisons.
+- When visual output is wrong, identify which acceptance criterion failed (shape, scale, edge, lighting, animation, coverage, or performance) and change the responsible part of the algorithm. Do not defend a technically valid but visually incorrect result.

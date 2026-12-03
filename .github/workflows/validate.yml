@@ -19,6 +19,8 @@ jobs:
           python-version: "3.12"
       - name: Validate skill structure and bundled documentation
         run: python scripts/validate_skill.py
+      - name: Validate the bundled example shader pack
+        run: python scripts/validate_pack.py examples/minimal
       - name: Build both distributable archive formats
         run: python scripts/package_skill.py --output "$RUNNER_TEMP/bloxd-shaderpack-dist"
       - name: Verify package files
