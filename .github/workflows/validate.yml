@@ -23,6 +23,6 @@ jobs:
         run: python scripts/package_skill.py --output "$RUNNER_TEMP/bloxd-shaderpack-dist"
       - name: Verify package files
         run: |
-          test -s "$RUNNER_TEMP/bloxd-shaderpack-dist/bloxd-shaderpack-v1.0.0.zip"
-          test -s "$RUNNER_TEMP/bloxd-shaderpack-dist/bloxd-shaderpack-v1.0.0.skill"
+          test "$(find "$RUNNER_TEMP/bloxd-shaderpack-dist" -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+          test "$(find "$RUNNER_TEMP/bloxd-shaderpack-dist" -maxdepth 1 -name '*.skill' | wc -l)" -eq 1
           test -s "$RUNNER_TEMP/bloxd-shaderpack-dist/SHA256SUMS"
