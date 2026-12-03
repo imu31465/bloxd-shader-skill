@@ -2,6 +2,8 @@
 
 This is a compact working reference for the skill, not a replacement for the full API docs. Check upstream before each non-trivial implementation because the game and documentation can change.
 
+Canonical source Markdown on GitHub: [hooks](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/hooks.md) · [functions](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/functions.md) · [structures](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/structures.md) · [variants](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/getting-started/variants.md).
+
 Primary pages:
 
 - [Hooks](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/api/hooks/)
