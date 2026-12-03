@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version from SKILL.md, for example 1.0.0"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,7 +18,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out tagged source
+      - name: Check out release source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -22,20 +28,34 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="v$INPUT_VERSION"
+          else
+            TAG="$GITHUB_REF_NAME"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Validate and build distribution files
         env:
-          RELEASE_VERSION: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          python scripts/validate_skill.py --expected-version "$RELEASE_VERSION"
-          python scripts/package_skill.py --version "$RELEASE_VERSION" --output dist
+          python scripts/validate_skill.py --expected-version "$RELEASE_TAG"
+          python scripts/package_skill.py --version "$RELEASE_TAG" --output dist
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Bloxd Shaderpack Skill ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Bloxd Shaderpack Skill ${{ steps.version.outputs.tag }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            dist/bloxd-shaderpack-${{ github.ref_name }}.zip
-            dist/bloxd-shaderpack-${{ github.ref_name }}.skill
+            dist/bloxd-shaderpack-${{ steps.version.outputs.tag }}.zip
+            dist/bloxd-shaderpack-${{ steps.version.outputs.tag }}.skill
             dist/SHA256SUMS
