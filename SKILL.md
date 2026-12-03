@@ -27,7 +27,7 @@ The canonical reference is the public documentation repository:
 - Japanese docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/README/
 - English docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/en/README/
 
-Before writing or debugging non-trivial code, check the current `main` branch or the deployed docs for the relevant pages. Start with:
+Before writing or debugging non-trivial code, read `references/upstream-sync.md` for the last checked source revision and any known publication mismatch. Then check the current `main` branch or deployed docs for the relevant pages. Start with:
 
 - `ja/getting-started/quick-start.md`
 - `ja/getting-started/hooks.md`
