@@ -1,0 +1,41 @@
+name: Release skill packages
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and build distribution files
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          python scripts/validate_skill.py --expected-version "$RELEASE_VERSION"
+          python scripts/package_skill.py --version "$RELEASE_VERSION" --output dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Bloxd Shaderpack Skill ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/bloxd-shaderpack-${{ github.ref_name }}.zip
+            dist/bloxd-shaderpack-${{ github.ref_name }}.skill
+            dist/SHA256SUMS

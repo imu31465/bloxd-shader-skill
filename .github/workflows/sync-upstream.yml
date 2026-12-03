@@ -1,0 +1,33 @@
+name: Sync bundled upstream shader documentation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh bundled documentation snapshot
+        run: python scripts/sync_upstream_docs.py
+      - name: Open or update a reviewable sync PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/sync-upstream-docs
+          delete-branch: true
+          commit-message: "docs: sync upstream shader documentation"
+          title: "docs: sync bundled upstream shader documentation"
+          body: |
+            Automated snapshot refresh from `imu31465/Bloxd.io-How-To-Make-Shader-Packs`.
+
+            Review the source revision and documentation diff before merging. Skill instructions and examples are not overwritten.

@@ -1,6 +1,6 @@
 # Earth Sky, Clouds, and Celestial Objects
 
-This note exists to prevent a common category error: changing the Earth-sky colour is not the same as changing the sun, moon, stars, or skybox.
+This note exists to prevent a common category error: changing the Earth-sky colour is not the same as changing the sun, moon, stars, or skybox. The full source explanation and related WGSL examples are bundled in `references/upstream/ja/00-full.md`; search for `Sky フック`, `雲テクスチャフック`, `太陽と月の正体`, or `できること・できないこと`.
 
 Canonical source Markdown: [hooks](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/hooks.md) · [functions](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/functions.md) · [structures](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/structures.md) · [constraints](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/guides/constraints.md).
 

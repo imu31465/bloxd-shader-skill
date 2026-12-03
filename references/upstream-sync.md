@@ -1,49 +1,28 @@
-# Upstream Documentation Sync
+# Upstream Documentation Snapshot
 
-Last checked: 2026-12-04 (Asia/Seoul)
+The complete generated Japanese documentation is bundled in this repository at `references/upstream/ja/00-full.md`. It contains all Japanese source documentation pages combined into one searchable Markdown file and makes the shader skill usable without fetching the documentation website at run time.
 
-## Source revision inspected
+- Upstream repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
+- Upstream branch: `main`
+- Upstream commit: `10024038e99d5740f28108fff3ffd1a30c04854d`
+- Upstream tree: `10024038e99d5740f28108fff3ffd1a30c04854d`
+- Japanese source pages represented: 83
+- Bundled document: `references/upstream/ja/00-full.md`
+- Generated source file excluded from the page count: `ja/00-full.md` (the bundle itself is included locally)
+- License: CC BY-SA 4.0; full license text is bundled at `references/upstream/LICENSE`
 
-Repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs  
-Branch: `main`  
-Tree / commit at inspection: `10024038e99d5740f28108fff3ffd1a30c04854d`
+## Update
 
-The source commit was pushed on 2026-12-03 and its message records the current-spec refresh across the language editions. The Japanese files used for this skill included:
+Run:
 
-- `ja/README.md`
-- `ja/api/hooks.md`
-- `ja/api/functions.md`
-- `ja/api/structures.md`
-- `ja/api/pack-format.md`
-- `ja/api/restrictions.md`
-- `ja/getting-started/hooks.md`
-- `ja/getting-started/variants.md`
-- `ja/getting-started/validation.md`
-- `ja/getting-started/pack-structure.md`
-- `ja/guides/constraints.md`
-- `ja/internals/sun-and-moon.md`
+```bash
+python scripts/sync_upstream_docs.py
+```
 
-## Facts verified in that source revision
+The script refreshes only `references/upstream/ja/00-full.md`, `references/upstream/LICENSE`, and `references/upstream/SOURCE_REVISION.json`. Review the diff before committing or creating a release. Skill instructions, examples, and summaries are not overwritten.
 
-- Shader-pack API: v5.
-- Ten standard hooks: nine Terrain / Liquid / Model hooks plus `bloxdSkyLight`.
-- `bloxdCloudTexture` is an additional optional bake hook; it is not counted among those ten standard hooks.
-- The loader checks eight variants: strict / allow × terrain / liquid / model / sky.
-- Cloud texture size: 512 × 512.
-- Eight built-in noise functions are documented.
-- The texture catalog count is 1,018.
-- The pack input uniform is documented as 80 bytes with six slots.
+## Precedence
 
-## Publication / index mismatch observed
+For shader implementation, use the bundled document first. The summaries under `references/*.md` provide concise workflow guidance; the full API explanations, recipes, compatibility details, and troubleshooting material are in the bundled source snapshot. External links are kept for attribution and update checks, not as the only place where API details exist.
 
-During this check, some search-indexed summaries of the published documentation still reported older values, including 9 hooks, 6 variants, and 1,017 texture names. The inspected GitHub `main` source files contained the newer values above.
-
-This may reflect indexing or publication lag; it is not proof that every page on the live website is stale. When a page, search snippet, and source file disagree:
-
-1. Inspect the current `main` Markdown file directly.
-2. Compare the relevant API and validation pages, not only the landing-page summary.
-3. Check whether the website has deployed that source revision.
-4. Do not silently mix counts or API contracts from different revisions.
-5. Record the exact source revision used for any significant implementation.
-
-This note is a creation-time snapshot, not a permanent assertion that API v5 will remain current. Re-check upstream before future work.
+If the bundled snapshot and live upstream documentation differ, identify the newer source commit, refresh the snapshot, and review the diff. Do not mix API facts from different revisions without explicitly identifying the version.

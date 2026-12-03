@@ -1,10 +1,12 @@
 # Bloxd Shader Pack API v5 — Working Reference
 
-This is a compact working reference for the skill, not a replacement for the full API docs. Check upstream before each non-trivial implementation because the game and documentation can change.
+This is a compact working index for the skill. The full Japanese source documentation is bundled at `references/upstream/ja/00-full.md`; search that local file for the full definitions and recipes. Check upstream before significant version-sensitive work because the game and documentation can change.
 
 Canonical source Markdown on GitHub: [hooks](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/hooks.md) · [functions](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/functions.md) · [structures](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/structures.md) · [variants](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/getting-started/variants.md).
 
-Primary pages:
+Useful sections in the bundled full document include the Getting Started, API Reference, Guides, Recipes, Troubleshooting, Internals, and History sections. Search the local file by heading or API symbol.
+
+Upstream links for update checks:
 
 - [Hooks](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/api/hooks/)
 - [Functions](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/api/functions/)
