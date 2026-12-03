@@ -4,7 +4,7 @@ This directory contains the generated Japanese documentation snapshot from:
 
 https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
 
-The source document is copied verbatim from upstream `ja/00-full.md`. It combines the Japanese source pages into one searchable Markdown file. The source content and its relative references are preserved.
+The source document is copied verbatim from upstream `ja/00-full.md`. It combines the Japanese source pages into one searchable Markdown file. The source Markdown content and its original link targets are preserved. Because the bundle is a single generated file, page-relative links inside it point to the original upstream page structure; the full content they lead to is also present elsewhere in this aggregate document.
 
 - Language: Japanese
 - Source pages represented: 83
