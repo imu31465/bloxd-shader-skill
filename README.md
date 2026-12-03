@@ -61,8 +61,9 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 
 1. Update `metadata.version` in `SKILL.md` and add the changes to `CHANGELOG.md`.
 2. Commit and push the versioned content to `main`.
-3. Open GitHub Actions → **Release skill packages** → **Run workflow** and enter the matching version (for example, `1.0.0`). Alternatively, push a matching Git tag such as `v1.0.0`.
-4. The workflow validates the skill, builds both archives, and publishes a GitHub Release. The release version must match `metadata.version`.
+3. Push the version update to `main`. The **Release skill packages** workflow automatically checks whether that version has already been published and creates a new GitHub Release when needed.
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the matching version (for example, `1.0.0`).
+5. The workflow validates the skill, builds both archives, and publishes a GitHub Release. The release version must match `metadata.version`. Existing versions are not silently replaced.
 
 Do not reuse an already-published version tag.
 
