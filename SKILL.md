@@ -19,29 +19,26 @@ Use this skill whenever the task concerns a Bloxd.io shader pack. Produce workin
 4. Check feasibility against the current API before promising an effect. Explain a hard API boundary briefly and implement the closest honest alternative.
 5. Ask a question only when a missing choice would materially change the implementation. Otherwise choose sensible defaults and proceed.
 
-## 2. Consult the source documentation
+## 2. Consult the bundled source documentation
 
-The canonical reference is the public documentation repository:
+The full Japanese source documentation is included in this skill repository at `references/upstream/ja/00-full.md`. It is the generated aggregate of all 83 Japanese source pages and is available offline. Normal shader creation, implementation, and debugging must use this bundled document first; do not make access to the documentation website a prerequisite.
+
+Before non-trivial work:
+
+1. Search `references/upstream/ja/00-full.md` for the relevant hook, API symbol, field, diagnostic, feature, or visual effect.
+2. Read the surrounding section and the associated examples or caveats. The document contains the Getting Started, API Reference, Guides, Recipes, Troubleshooting, Internals, and History material.
+3. Consult `references/api-v5.md`, `references/sky-clouds-sun.md`, and `references/validation-and-packaging.md` for the skill's condensed implementation rules.
+4. Read `references/upstream-sync.md` when checking the pinned source revision or when the bundled docs may be outdated.
+
+The upstream project is retained as the source of truth for updates and attribution:
 
 - Repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
-- Japanese docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/README/
-- English docs: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/en/README/
+- Japanese documentation: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/README/
+- English documentation: https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/en/README/
 
-Before writing or debugging non-trivial code, read `references/upstream-sync.md` for the last checked source revision and any known publication mismatch. Then check the current `main` branch or deployed docs for the relevant pages. Start with:
+Only consult live upstream pages when checking for changes or updating the bundle, not as the only source for ordinary development. The website and source repository can temporarily differ during publication; inspect the latest source revision and report discrepancies rather than silently mixing versions.
 
-- `ja/getting-started/quick-start.md`
-- `ja/getting-started/hooks.md`
-- `ja/getting-started/variants.md`
-- `ja/api/hooks.md`
-- `ja/api/functions.md`
-- `ja/api/structures.md`
-- `ja/api/lighting.md`
-- `ja/api/texture-api.md`
-- `ja/api/restrictions.md`
-- `ja/guides/constraints.md`
-- `ja/troubleshooting/` for the observed error
-
-Use the English edition when a Japanese page is unavailable. Treat API references and the engine-provided header as the supported contract. Treat `internals/` pages as implementation research, not a promise that private implementation details are stable. If the website and repository disagree, check the latest source files and report the discrepancy rather than silently mixing versions.
+Treat API references and the engine-provided header as the supported contract. Treat `internals/` material as implementation research, not a promise that private implementation details are stable. Use the English edition when a Japanese explanation is unavailable.
 
 The documentation is unofficial and AI-assisted. Never claim that a shader is verified merely because it follows an example in the docs; real in-game loading and WebGPU compilation are the final check.
 
