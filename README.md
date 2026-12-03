@@ -19,22 +19,17 @@ The skill explicitly distinguishes the Earth-sky colour and cloud APIs from cele
 
 ## Install
 
-This repository is itself a skill directory. Use an Agent Skills-compatible client and install or copy the repository so that the skill is available at:
+A skill is a directory with `SKILL.md` at its root. Keep the supporting `references/`, `scripts/`, and `examples/` directories beside it. The containing directory should be named `bloxd-shaderpack`, matching the skill's frontmatter name.
 
-```text
-<your-skills-directory>/
-└── bloxd-shaderpack/
-    ├── SKILL.md
-    └── references/
-```
-
-The exact skills directory depends on the client. Keep the `references/` directory next to `SKILL.md`; the main skill refers to those files.
-
-For a manual install, clone this repository and copy the whole repository folder into the skills directory supported by your AI coding tool:
+For a manual install, clone directly into that directory:
 
 ```bash
-git clone https://github.com/imu31465/bloxd-shader-skill.git
+git clone https://github.com/imu31465/bloxd-shader-skill.git bloxd-shaderpack
 ```
+
+Alternatively, download the ZIP release and extract it into a directory named `bloxd-shaderpack`. Clients that support importing `.skill` archives can use the `.skill` release asset directly. A `.skill` file is a ZIP archive with the `.skill` extension; if a client does not recognize that extension, rename it to `.zip` and extract it. The archive contains `SKILL.md` at its root, not inside an extra wrapper folder.
+
+The complete Japanese source documentation is bundled locally at `references/upstream/ja/00-full.md`, so ordinary shader work does not need network access to the documentation site.
 
 ## Use
 
