@@ -46,6 +46,7 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `references/api-v5.md` — hook, variant, manifest, and API constraints
 - `references/sky-clouds-sun.md` — Earth sky, cloud texture, and celestial limitations
 - `references/validation-and-packaging.md` — implementation, testing, and packaging workflow
+- `references/upstream-sync.md` — last checked upstream revision and known site/index discrepancies
 - `examples/minimal/` — minimal API v5 starter pack
 
 ## Upstream documentation
