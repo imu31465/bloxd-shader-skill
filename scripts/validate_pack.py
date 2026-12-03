@@ -169,7 +169,10 @@ def validate_zip(path: Path) -> tuple[int, int]:
             )
         if manifest_info.file_size > MAX_MANIFEST_BYTES:
             raise ValidationError(f"pack.json exceeds {MAX_MANIFEST_BYTES} bytes")
-        validate_manifest(archive.read(manifest_info))
+        try:
+            validate_manifest(archive.read(manifest_info))
+        except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+            raise ValidationError(f"could not read pack.json: {exc}") from exc
 
         wgsl: list[tuple[str, bytes]] = []
         for info in wgsl_infos:
