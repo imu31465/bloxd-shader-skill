@@ -66,4 +66,6 @@ This skill is distributed under **Creative Commons Attribution-ShareAlike 4.0 In
 Adapted from: **imu31465/Bloxd.io-How-To-Make-Shader-Packs**  
 Source: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
 
+Adaptation notes: the source material has been condensed into task-oriented agent instructions, reorganized into focused references, and supplemented with a minimal starter pack plus explicit workflow guidance for feasibility checks, strict-mode compatibility, validation, and honest reporting.
+
 When redistributing or adapting this skill, retain attribution and apply CC BY-SA 4.0 to adaptations. See [LICENSE](LICENSE).
