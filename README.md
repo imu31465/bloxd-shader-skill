@@ -7,7 +7,7 @@ It is designed to make an AI coding assistant use the actual Bloxd shader-pack A
 ## What it covers
 
 - Terrain, water (Liquid), models, and Earth-sky hooks
-- WGSL pack structure (1–256 `.wgsl` files) and the `pack.json` manifest
+- WGSL pack structure and the `pack.json` manifest
 - API v5 hooks, structures, lighting, shadows, textures, and noise
 - Strict / allow variants and conditional fields
 - Cloud-texture generation and sky coverage
@@ -47,7 +47,7 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `references/upstream-sync.md` — pinned source revision and known site/index discrepancies
 - `scripts/sync_upstream_docs.py` — refreshes the bundled documentation from upstream
 - `scripts/validate_skill.py` — validate skill metadata, links, required resources, and source snapshot
-- `scripts/validate_pack.py` — check user pack manifest, required WGSL files, ZIP layout, UTF-8, and documented size limits (not a WGSL compiler)
+- `scripts/validate_pack.py` — check user pack manifest, ZIP layout, UTF-8, and documented size limits (not a WGSL compiler)
 - `scripts/package_skill.py` — build both skill distribution formats
 - `examples/minimal/` — minimal API v5 starter pack
 
@@ -66,7 +66,7 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 1. Update `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`.
 2. Run `python scripts/validate_skill.py` and `python scripts/package_skill.py` locally; CI repeats both checks.
 3. Merge the versioned changes into `main`. The **Release skill packages** workflow reads `metadata.version`, validates the skill, builds both archives and automatically creates the matching GitHub Release if it does not already exist.
-4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.0`).
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.1`).
 5. Confirm the workflow succeeded and that the Release page contains the `.zip`, `.skill`, and `SHA256SUMS` assets. Updating files without confirming the published Release is not a completed distribution.
 
 Do not reuse an already-published version tag.
