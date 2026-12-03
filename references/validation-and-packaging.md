@@ -1,0 +1,76 @@
+# Implementation, Validation, and Packaging Workflow
+
+Read alongside:
+
+- [Quick start](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/quick-start/)
+- [Pack structure](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/pack-structure/)
+- [Validation](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/validation/)
+- [Distribution](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/distribution/)
+- [Troubleshooting](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/troubleshooting/)
+
+## Before implementation
+
+- Inspect the existing manifest and all WGSL files.
+- Identify the desired effect, affected render targets, and whether strict compatibility is required.
+- Separate what the API documents from engine-internal research and from untested ideas.
+- Choose a minimal hook set. Unneeded hooks should usually remain undefined so the engine default is preserved.
+- Check the call-site restrictions for every helper used by a hook.
+- Plan for all eight variants before writing conditional code.
+
+## During implementation
+
+- Preserve original functionality unless the request explicitly replaces it.
+- Use helpers with a pack-specific prefix; never collide with engine-reserved names.
+- Keep the default engine path as the baseline wherever possible.
+- Handle conditional fields only within their correct preprocessor guards.
+- Avoid expensive nested loops and excessive noise samples. Start with a small number of samples, then add detail only when visual evidence justifies it.
+- Avoid discontinuities at world-coordinate or texture-wrap boundaries.
+- Split files by concern only when it improves maintainability; all WGSL files are combined in lexicographic path order as one module.
+
+## Validation layers
+
+A complete validation requires more than reading the code:
+
+1. **Loader checks** — archive layout, manifest, encoding, and size limits.
+2. **Static validation** — syntax, types, reserved identifiers, hook signatures, conditional fields, strict policy, and all eight variants.
+3. **Browser WebGPU compilation** — the real browser compiler can reject code that a static analyzer accepted.
+4. **In-game visual test** — inspect the target scene, camera positions, relevant blocks / models / water / sky, and performance.
+
+The in-game sequence documented by the upstream guide is:
+
+1. Load the folder or ZIP from Settings → Shader Pack.
+2. Read any validation errors shown by the loader.
+3. Reload the page; selection alone may not activate the new pack.
+4. Confirm the ready status after reload.
+5. Test an allow game and a strict game where relevant. Most games are strict; general-purpose packs must not rely on vertex movement or `discard`.
+6. Re-test after relevant game updates because saved packs can be revalidated against changed engine headers or texture definitions.
+
+Do not describe a pack as "tested" or "verified" unless the actual relevant validation step was performed. Use precise status wording such as "static review passed; in-game compilation not run."
+
+## Packaging checklist
+
+- [ ] Exactly one `pack.json` at the ZIP root
+- [ ] `apiVersion` is numeric `5`
+- [ ] `name` is a non-empty string
+- [ ] Include only needed `.wgsl` files and required assets (custom textures are not supported by the shader API)
+- [ ] Files are valid UTF-8
+- [ ] No duplicate ZIP paths
+- [ ] WGSL files: at most 256
+- [ ] Total WGSL source: at most 256 KB
+- [ ] Manifest: at most 64 KB
+- [ ] ZIP: at most 32 MB and 1,024 entries
+- [ ] ZIP is not Zip64, split, or encrypted; use a supported compression method
+- [ ] All eight variants are accounted for
+- [ ] Browser WebGPU validation and in-game visual checks are clearly reported
+
+## Report format
+
+When delivering a pack, state:
+
+- The exact files created or changed
+- The purpose of each hook / file
+- The implemented visual behavior
+- API constraints or compromises
+- What was statically reviewed
+- Whether browser compilation and in-game tests were actually run
+- Any remaining issue, with reproduction context if known
