@@ -31,7 +31,7 @@ When using cloud-texture accessors, define the bake hook:
 
 The engine bakes a 512×512 field once per texel outside the normal render pass. The current API also exposes `bloxdCloudTextureSize`, `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead`. Verify their exact signatures and semantics in the bundled Functions page before use.
 
-The field must repeat seamlessly over the full texture size. Animate by offsetting later lookup coordinates; the baked field is not assumed to regenerate every frame. Avoid a discontinuity at either axis boundary.
+The field must repeat seamlessly over the full texture size. The hook returns one scalar per texel; values above 0 are one class and values at or below 0 are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read it with integer `vec2i` coordinates. The signed distance is measured in texels, negative on the positive-valued class, and capped at ±16; 0 can also mean that the engine could not determine a distance. Animate by offsetting later lookup coordinates; the baked field is not assumed to regenerate every frame. Since the read API is integer-addressed, sub-texel motion requires explicit interpolation between nearby texel samples and must only be attempted in a hook where the accessors are permitted. Avoid a discontinuity at either axis boundary.
 
 ### Bake-hook restrictions
 
@@ -49,7 +49,7 @@ Inside `bloxdCloudTexture`:
 
 A convincing field starts with coherent large-scale masses and clear gaps. Use secondary scales to shape boundaries and billows, then restrained fine detail. Smooth transitions rather than a single harsh threshold. Make density and coverage controls predictable. Animate lookup coordinates smoothly, not the bake itself. Test both wrap axes and several time offsets.
 
-A single unlayered noise threshold often looks like speckles, foam, or camouflage instead of clouds. Evaluate a rendered in-game view at the intended camera scale; a pretty scalar texture preview is not sufficient evidence that the cloud renderer will display natural clouds.
+A single unlayered noise threshold often looks like speckles, foam, or camouflage instead of clouds. Treat the sign of the bake value as the class mask and use the signed-distance result only within its ±16-texel range. Check each noise function period against the 512-texel bake period; a function with a shorter built-in period may visibly tile even when the texture seam closes. Evaluate a rendered in-game view at the intended camera scale; a pretty scalar texture preview is not sufficient evidence that the cloud renderer will display natural clouds.
 
 ## Sky sampling from materials
 

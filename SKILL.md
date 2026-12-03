@@ -4,7 +4,7 @@ description: Create, modify, debug, optimize, validate, and package complete Blo
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Bloxd.io Shader Pack Development
@@ -67,7 +67,7 @@ The documented target is shader-pack API v5. Confirm this against the target bui
 
 ### Pack and hook contract
 
-- The archive must contain `pack.json` at its root. `apiVersion` is the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. `description`, when supplied, must be non-empty. `keepCircleShadows` is an optional boolean.
+- The archive must contain `pack.json` at its root and at least one `.wgsl` file. The loader accepts 1–256 WGSL files. `apiVersion` is the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. `description`, when supplied, must be non-empty. `keepCircleShadows` is an optional boolean.
 - Packs contain WGSL, not GLSL. Do not emit JavaScript, shader includes, external network requests, or custom runtime code as if the loader supported them.
 - Hook signatures must match the current reference exactly. Hook inputs are read-only. Copy to a `var` before changing a value.
 - Do not construct output structs directly and do not declare uninitialized output structs. Start from the matching default helper: `bloxdDefaultVertex`, `bloxdDefaultSurface`, `bloxdDefaultLight`, or `bloxdDefaultSkyLight`. Do not substitute a `BloxdSurface` value for the distinct `BloxdLight` return type.
@@ -135,7 +135,7 @@ Do not assume a definition available in one variant exists in another. `BLOXD_ST
 - `BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` are input observations, not writable geometry controls.
 - The documented hooks cannot reshape, resize, texture, replace, or directly recolour the actual sun disc, moon, or stars. They also cannot replace the skybox. Do not promise a diamond sun, custom sun sprite, custom moon, or space skybox.
 - `bloxdSetCloudCover(cover)` changes cloud coverage from 0 (clear) to 1 (fully covered); it does not create a custom cloud shape by itself.
-- `bloxdCloudTexture(texel)` bakes a 512×512 cloud texture once per texel outside the normal render pass. Make the field periodic over the texture size. Animate by offsetting later lookups; do not assume the baked texture is regenerated every frame.
+- `bloxdCloudTexture(texel)` bakes a 512×512 cloud texture once per texel outside the normal render pass. Its scalar values are classified by sign: values above 0 are one cloud-field class, while zero and negative values are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read that baked field using integer `vec2i` texel coordinates; the signed-distance helper reports texel-space distance to the nearest opposite class, capped at ±16, and returns 0 where the engine cannot determine it. Make the field periodic over the full texture size. Offset read coordinates to move the pattern; do not assume the bake regenerates every frame. Because the accessors take integer coordinates, do not claim fractional-texel motion from a float offset. For sub-texel movement, verify the accessors are permitted in the intended hook and interpolate adjacent integer samples yourself; otherwise use integer texel steps.
 - In the bake hook, use only the documented available noise functions. Texture accessors, derivatives, `discard`, frame-uniform helpers such as `bloxdEyePosition`, and `bloxdWorldPosition` are unavailable.
 - For cloud work, implement coherent large masses, open gaps, smooth edges, multi-scale detail, and stable motion. A single hard-threshold noise layer usually reads as speckle/camouflage, not clouds. See `references/visual-design.md`.
 
@@ -158,7 +158,7 @@ Follow `references/agent-workflow.md` and `references/visual-design.md`.
 
 Perform the strongest checks the available environment permits, in this order:
 
-1. Run `python scripts/validate_pack.py <pack-folder-or-zip>` for manifest, archive, encoding, and documented size-limit checks.
+1. Run `python scripts/validate_pack.py <pack-folder-or-zip>` for manifest, archive, encoding, and documented size-limit checks. It requires one or more `.wgsl` files and checks every included file for UTF-8.
 2. Review the complete WGSL source for exact signatures, field availability, preprocessor guards, call-site reachability, reserved names, language restrictions, duplicate declarations, and safe arithmetic.
 3. Validate all eight API variants. The local pack validator does not compile WGSL; the target game's validator is authoritative.
 4. Compile in the real browser/WebGPU environment or use the target game's shader-pack loader when available. Fix every error and repeat the full eight-variant check.

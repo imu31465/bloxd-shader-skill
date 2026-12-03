@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.1 — Pack validation completeness
+
+- Require at least one WGSL file and enforce the documented 1–256 file range.
+- Validate UTF-8 for every included file, not only `pack.json` and WGSL sources.
+- Accept the loader's case-insensitive root manifest naming while rejecting duplicate manifest spellings.
+- Reject additional ZIP encryption flag variants and malformed path segments.
+- Add regression tests for empty packs, case-insensitive manifests, invalid additional files, path ambiguity, and encryption flags.
+- Clarify cloud mask polarity, signed-distance range, integer texel addressing, and the limits of sub-texel animation.
+
+
 ## 1.1.0 — Visual quality and agent execution upgrade
 
 - Expanded the skill into a complete end-to-end workflow with explicit inspection, planning, implementation, validation, visual iteration, and delivery gates.

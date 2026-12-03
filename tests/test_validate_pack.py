@@ -34,7 +34,7 @@ class ValidateManifestTests(unittest.TestCase):
             validate_pack.validate_manifest(b'{"apiVersion":5,"name":"Test","description":"  "}')
 
 
-class PackArchiveTests(unittest.TestCase):
+class PackDirectoryTests(unittest.TestCase):
     def test_valid_folder(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -42,6 +42,31 @@ class PackArchiveTests(unittest.TestCase):
             (root / "main.wgsl").write_bytes(WGSL)
             self.assertEqual(validate_pack.validate_directory(root), (1, len(WGSL)))
 
+    def test_accepts_case_insensitive_root_manifest_name(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "PACK.JSON").write_bytes(MANIFEST)
+            (root / "main.wgsl").write_bytes(WGSL)
+            self.assertEqual(validate_pack.validate_directory(root), (1, len(WGSL)))
+
+    def test_rejects_missing_wgsl_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "pack.json").write_bytes(MANIFEST)
+            with self.assertRaisesRegex(validate_pack.ValidationError, "at least one"):
+                validate_pack.validate_directory(root)
+
+    def test_rejects_non_utf8_additional_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "pack.json").write_bytes(MANIFEST)
+            (root / "main.wgsl").write_bytes(WGSL)
+            (root / "notes.txt").write_bytes(b"invalid: " + bytes([0xFF]))
+            with self.assertRaisesRegex(validate_pack.ValidationError, "notes.txt.*UTF-8"):
+                validate_pack.validate_directory(root)
+
+
+class PackArchiveTests(unittest.TestCase):
     def test_valid_zip_with_root_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "pack.zip"
@@ -49,6 +74,22 @@ class PackArchiveTests(unittest.TestCase):
                 archive.writestr("pack.json", MANIFEST)
                 archive.writestr("main.wgsl", WGSL)
             self.assertEqual(validate_pack.validate_zip(path), (1, len(WGSL)))
+
+    def test_accepts_case_insensitive_root_manifest_name(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "uppercase.zip"
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("PACK.JSON", MANIFEST)
+                archive.writestr("main.wgsl", WGSL)
+            self.assertEqual(validate_pack.validate_zip(path), (1, len(WGSL)))
+
+    def test_rejects_missing_wgsl_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "empty.zip"
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("pack.json", MANIFEST)
+            with self.assertRaisesRegex(validate_pack.ValidationError, "at least one"):
+                validate_pack.validate_zip(path)
 
     def test_rejects_manifest_inside_wrapper_folder(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -71,14 +112,45 @@ class PackArchiveTests(unittest.TestCase):
             with self.assertRaises(validate_pack.ValidationError):
                 validate_pack.validate_zip(path)
 
-    def test_rejects_traversal_paths(self) -> None:
+    def test_rejects_duplicate_manifest_names_case_insensitively(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / "traversal.zip"
+            path = Path(temporary) / "duplicate-manifest.zip"
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
                 archive.writestr("pack.json", MANIFEST)
-                archive.writestr("../main.wgsl", WGSL)
-            with self.assertRaises(validate_pack.ValidationError):
+                archive.writestr("PACK.JSON", MANIFEST)
+                archive.writestr("main.wgsl", WGSL)
+            with self.assertRaisesRegex(validate_pack.ValidationError, "only one root pack.json"):
                 validate_pack.validate_zip(path)
+
+    def test_rejects_traversal_and_dot_paths(self) -> None:
+        for entry_name in ("../main.wgsl", "folder/./notes.txt"):
+            with self.subTest(entry_name=entry_name):
+                with tempfile.TemporaryDirectory() as temporary:
+                    path = Path(temporary) / "unsafe.zip"
+                    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                        archive.writestr("pack.json", MANIFEST)
+                        archive.writestr("main.wgsl", WGSL)
+                        archive.writestr(entry_name, b"content")
+                    with self.assertRaises(validate_pack.ValidationError):
+                        validate_pack.validate_zip(path)
+
+    def test_rejects_non_utf8_additional_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "invalid-text.zip"
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("pack.json", MANIFEST)
+                archive.writestr("main.wgsl", WGSL)
+                archive.writestr("notes.txt", b"invalid: " + bytes([0xFF]))
+            with self.assertRaisesRegex(validate_pack.ValidationError, "notes.txt.*UTF-8"):
+                validate_pack.validate_zip(path)
+
+    def test_rejects_encryption_flag_variants(self) -> None:
+        for flag in (0x0001, 0x0040, 0x2000):
+            with self.subTest(flag=flag):
+                info = zipfile.ZipInfo("main.wgsl")
+                info.flag_bits = flag
+                with self.assertRaises(validate_pack.ValidationError):
+                    validate_pack.validate_zip_entry(info)
 
     def test_rejects_zip64_extra_field(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

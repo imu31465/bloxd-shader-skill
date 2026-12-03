@@ -66,7 +66,7 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 1. Update `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`.
 2. Run `python scripts/validate_skill.py` and `python scripts/package_skill.py` locally; CI repeats both checks.
 3. Merge the versioned changes into `main`. The **Release skill packages** workflow reads `metadata.version`, validates the skill, builds both archives and automatically creates the matching GitHub Release if it does not already exist.
-4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.0`).
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.1`).
 5. Confirm the workflow succeeded and that the Release page contains the `.zip`, `.skill`, and `SHA256SUMS` assets. Updating files without confirming the published Release is not a completed distribution.
 
 Do not reuse an already-published version tag.
