@@ -114,13 +114,13 @@ Minimal manifest fields:
 
 | Item | Limit |
 |---|---:|
-| WGSL files | 256 |
+| WGSL files | 1–256 |
 | Total WGSL source | 256 KiB |
 | `pack.json` | 64 KiB |
 | ZIP archive | 32 MiB |
 | ZIP entries | 1,024 |
 
-Use UTF-8. Do not use Zip64, split, or encrypted archives. Avoid duplicate paths.
+Include at least one `.wgsl` file. Use valid UTF-8 for every file. Do not use Zip64, split, or encrypted archives. Avoid duplicate paths.
 
 ## Major API limits
 

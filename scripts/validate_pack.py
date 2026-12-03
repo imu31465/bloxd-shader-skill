@@ -11,6 +11,7 @@ import argparse
 import json
 import sys
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import Iterable
 

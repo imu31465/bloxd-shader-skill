@@ -47,9 +47,10 @@ Keep noise coordinates, frequencies, and thresholds in named constants. State th
 Bloxd exposes a specific cloud-texture path:
 
 - Define `bloxdCloudTexture(texel: vec2i) -> f32` to generate the 512×512 baked cloud field when using cloud-texture accessors.
-- Use the documented `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` functions for cloud-field queries. Check their exact signatures and meanings in the current Functions section before coding.
-- Make the baked field periodic across the full texture extent. Test the horizontal and vertical wrap seams.
-- The bake runs once per texel outside the normal render pass. Animate later lookup coordinates with smooth offsets; do not assume the bake function runs every frame.
+- The bake value is a signed class mask: values above 0 are one kind of texel; zero and negative values are the other.
+- `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` take integer `vec2i` texel coordinates. The signed-distance helper measures distance to the nearest opposite class in texel units, is capped at ±16, and can return 0 when the engine cannot determine the distance.
+- Make the baked field periodic across the full texture extent. Check the repeat period of each noise function; do not assume every noise function naturally tiles at 512. Test both wrap seams.
+- The bake runs once per texel outside the normal render pass. Offset later integer texel lookups to move the pattern; do not assume the bake function runs every frame. Fractional movement requires manual interpolation between neighbouring integer samples and is only appropriate if the chosen hook may call those accessors.
 - `bloxdSetCloudCover` controls how much sky is covered. It does not, on its own, create a custom cloud silhouette.
 
 Visual acceptance for a natural cloud field:

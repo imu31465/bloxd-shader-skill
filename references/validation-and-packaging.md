@@ -56,10 +56,10 @@ Do not describe a pack as "tested" or "verified" unless the actual relevant vali
 - [ ] Exactly one `pack.json` at the ZIP root
 - [ ] `apiVersion` is numeric `5`
 - [ ] `name` is a non-empty string
-- [ ] Include only needed `.wgsl` files and required assets (custom textures are not supported by the shader API)
+- [ ] Include 1–256 needed `.wgsl` files and required assets (custom textures are not supported by the shader API)
 - [ ] Files are valid UTF-8
 - [ ] No duplicate ZIP paths
-- [ ] WGSL files: at most 256
+- [ ] At least one `.wgsl` file; at most 256
 - [ ] Total WGSL source: at most 256 KB
 - [ ] Manifest: at most 64 KB
 - [ ] ZIP: at most 32 MB and 1,024 entries

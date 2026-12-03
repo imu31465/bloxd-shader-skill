@@ -7,7 +7,7 @@ It is designed to make an AI coding assistant use the actual Bloxd shader-pack A
 ## What it covers
 
 - Terrain, water (Liquid), models, and Earth-sky hooks
-- WGSL pack structure and the `pack.json` manifest
+- WGSL pack structure (1–256 `.wgsl` files) and the `pack.json` manifest
 - API v5 hooks, structures, lighting, shadows, textures, and noise
 - Strict / allow variants and conditional fields
 - Cloud-texture generation and sky coverage
@@ -47,7 +47,7 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `references/upstream-sync.md` — pinned source revision and known site/index discrepancies
 - `scripts/sync_upstream_docs.py` — refreshes the bundled documentation from upstream
 - `scripts/validate_skill.py` — validate skill metadata, links, required resources, and source snapshot
-- `scripts/validate_pack.py` — check user pack manifest, ZIP layout, UTF-8, and documented size limits (not a WGSL compiler)
+- `scripts/validate_pack.py` — check user pack manifest, required WGSL files, ZIP layout, UTF-8, and documented size limits (not a WGSL compiler)
 - `scripts/package_skill.py` — build both skill distribution formats
 - `examples/minimal/` — minimal API v5 starter pack
 
