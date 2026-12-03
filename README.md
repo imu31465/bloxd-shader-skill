@@ -44,7 +44,27 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `references/validation-and-packaging.md` — implementation, testing, and packaging workflow
 - `references/upstream-sync.md` — pinned source revision and known site/index discrepancies
 - `scripts/sync_upstream_docs.py` — refreshes the bundled documentation from upstream
+- `scripts/validate_skill.py` and `scripts/package_skill.py` — validate and build both distributions
 - `examples/minimal/` — minimal API v5 starter pack
+
+## Releases
+
+Each GitHub Release publishes:
+
+- `bloxd-shaderpack-vX.Y.Z.zip` — portable ZIP package
+- `bloxd-shaderpack-vX.Y.Z.skill` — the same ZIP contents using the `.skill` extension
+- `SHA256SUMS` — checksums for both archives
+
+Both archives contain the skill files with `SKILL.md` at the archive root. The two files are intentionally byte-identical; only the extension differs. The `.skill` extension is a convenient import convention, while the underlying portable skill remains the Agent Skills directory structure.
+
+### Publish a new version
+
+1. Update `metadata.version` in `SKILL.md` and add the changes to `CHANGELOG.md`.
+2. Commit and push the versioned content to `main`.
+3. Open GitHub Actions → **Release skill packages** → **Run workflow** and enter the matching version (for example, `1.0.0`). Alternatively, push a matching Git tag such as `v1.0.0`.
+4. The workflow validates the skill, builds both archives, and publishes a GitHub Release. The release version must match `metadata.version`.
+
+Do not reuse an already-published version tag.
 
 ## Upstream documentation
 
