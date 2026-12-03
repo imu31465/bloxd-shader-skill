@@ -19,8 +19,24 @@ jobs:
           python-version: "3.12"
       - name: Validate skill structure and bundled documentation
         run: python scripts/validate_skill.py
-      - name: Validate the bundled example shader pack
+      - name: Validate the bundled example shader pack folder
         run: python scripts/validate_pack.py examples/minimal
+      - name: Create a test ZIP for pack validation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          root = Path("examples/minimal")
+          destination = Path("${{ runner.temp }}/minimal-pack.zip")
+          with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+              for path in sorted(root.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(root).as_posix())
+          PY
+      - name: Validate the bundled example shader pack ZIP
+        run: python scripts/validate_pack.py "$RUNNER_TEMP/minimal-pack.zip"
+      - name: Test pack validator edge cases
+        run: python -m unittest discover -s tests -v
       - name: Build both distributable archive formats
         run: python scripts/package_skill.py --output "$RUNNER_TEMP/bloxd-shaderpack-dist"
       - name: Verify package files

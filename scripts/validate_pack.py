@@ -71,8 +71,8 @@ def check_wgsl(files: Iterable[tuple[str, bytes]]) -> tuple[int, int]:
 def validate_directory(root: Path) -> tuple[int, int]:
     root = root.resolve()
     manifest_path = root / "pack.json"
-    if not manifest_path.is_file():
-        raise ValidationError("pack.json must exist at the pack root")
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValidationError("pack.json must be a regular file at the pack root")
     validate_manifest(manifest_path.read_bytes())
 
     wgsl: list[tuple[str, bytes]] = []
@@ -129,7 +129,7 @@ def validate_zip(path: Path) -> tuple[int, int]:
             if not name or name.startswith(("/", "\\")) or "\\" in name:
                 raise ValidationError(f"unsafe ZIP path: {name!r}")
             pure = PurePosixPath(name)
-            if pure.is_absolute() or any(part in ("..", ".") for part in pure.parts):
+            if not pure.parts or pure.is_absolute() or any(part in ("..", ".") for part in pure.parts):
                 raise ValidationError(f"unsafe ZIP path: {name!r}")
             if ":" in pure.parts[0]:
                 raise ValidationError(f"drive-qualified ZIP path is not allowed: {name!r}")
