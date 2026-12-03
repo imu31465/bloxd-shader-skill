@@ -2,6 +2,10 @@
 
 Read alongside:
 
+- [Current upstream revision and publication sync note](upstream-sync.md)
+- [Pack structure source](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/getting-started/pack-structure.md)
+- [Validation source](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/getting-started/validation.md)
+
 - [Quick start](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/quick-start/)
 - [Pack structure](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/pack-structure/)
 - [Validation](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/getting-started/validation/)
