@@ -2,6 +2,8 @@
 
 This note exists to prevent a common category error: changing the Earth-sky colour is not the same as changing the sun, moon, stars, or skybox.
 
+Canonical source Markdown: [hooks](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/hooks.md) · [functions](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/functions.md) · [structures](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/api/structures.md) · [constraints](https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs/blob/main/ja/guides/constraints.md).
+
 Read alongside:
 
 - [Sky / cloud hooks](https://imu31465.github.io/Bloxd.io-How-To-Make-Shader-Packs/ja/api/hooks/)
