@@ -78,6 +78,12 @@ Confirm exact signatures in the bundled Functions page before use.
 | `bloxdTexelNeighbourhood(...)` | 3×3 texture neighbourhood in Surface / Light only |
 | `bloxdOpaqueBehind()` | Liquid variant only; guard with `BLOXD_SCENE_DEPTH` |
 
+## Cloud texture constant and accessor semantics
+
+`bloxdCloudTextureSize` is a compile-time `i32` constant with value `512` (not a function). The bake hook returns one scalar per texel. Values above zero form one class; zero and negative values form the other. Cloud accessors use integer `vec2i` coordinates and wrap across the 512×512 field.
+
+`bloxdCloudSignedDistance` is measured in texels, is negative in the positive-valued class, positive in the other class, and is capped at ±16. A zero result can also mean that the engine could not determine the distance. `bloxdCloudSignedDistanceAhead(texel, direction)` measures in the forward direction and can skip up to `abs(r)-1` texels while marching.
+
 ## Frame inputs, engine bindings, and noise
 
 Frame-wide helpers such as `bloxdEyePosition`, `bloxdRenderOffset`, `bloxdSunDirection`, `bloxdShadowDirection`, and `bloxdSeconds` read the engine-owned `bloxdPackInputs` uniform. It is 80 bytes at group 3 / binding 0 and carries the frame time, lighting state, render offset, sun direction, eye position, and shadow direction. The engine also owns the group-3 texture and storage bindings. Packs must not declare or rebind these resources; use the documented helper functions instead. These frame-wide helpers are available to ordinary hooks and module-scope functions, but not inside `bloxdCloudTexture`.

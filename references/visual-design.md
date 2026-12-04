@@ -63,6 +63,10 @@ Visual acceptance for a natural cloud field:
 - Movement is continuous, slow enough to read as cloud drift, and does not jump at wrap boundaries.
 - Coverage and density changes preserve the large-scale composition.
 - The overall result is visibly cloud-like in an in-game screenshot, not merely a noise texture.
+- Use a broad region mask, medium billows, and restrained fine detail; use a smooth continuous field for silhouettes and signed-distance samples for internal depth/rim lighting.
+- Make `bloxdSetCloudCover(alpha)` track the visible cloud opacity so the native celestial layers are hidden consistently behind dense cloud areas.
+- For moving clouds and ground shadows, share exactly one wind-aware world-to-texel mapping between Sky and Light hooks. Intersect the light ray with the cloud-layer plane and preserve some ambient light.
+- A planar layer is not volumetric; use multiple independently mapped layers only when the expected visual benefit justifies their extra cost.
 
 Cloud bake restrictions matter: do not call texture accessors, derivatives, `discard`, frame-wide uniform functions, or `bloxdWorldPosition` from the bake hook. Use only helpers documented as available there.
 
@@ -93,7 +97,7 @@ Model hooks also affect items, held objects, dropped/thrown items, players, mobs
 
 ## 8. Sky and celestial effects
 
-`bloxdSkyLight` changes Earth-sky colour, and `bloxdSetCloudCover` controls coverage. The actual sun disc, moon, stars, and skybox geometry are outside the documented hook path. Do not use a screen-space approximation and then describe it as a true sun replacement. For a request such as a diamond-shaped sun, explain that this requires changing the game renderer or another system outside this shader-pack API.
+`bloxdSkyLight` changes Earth-sky colour only; it does not run for cube skyboxes. The native sun/moon billboards and star cube have no direct geometry-editing hooks. However, on Earth sky a pack can use `bloxdSetCloudCover` to hide the native celestial layers for selected sky pixels, then paint a replacement shape or star field into the returned sky colour. This supports a diamond/square/disc sun, a painted moon, or a custom star field as a **hide-and-repaint approximation**, not as modification of the native objects. The cover mask affects stars, sun, and moon together. Painted replacements are behind fog while native billboards are drawn above/without that fog, so test the horizon and opacity transitions. Use `sky.sunOpacity` / `moonOpacity` and guard zero sun vectors. See `references/sky-clouds-sun.md` for two source-recipe defects that must be corrected before copying.
 
 ## 9. Animation, performance, and iteration
 

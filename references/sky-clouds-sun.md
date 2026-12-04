@@ -1,60 +1,146 @@
-# Earth Sky, Clouds, and Celestial Objects
+# Earth Sky, Celestial Replacements, and Realistic Clouds
 
-Read this note with `references/api-v5.md` and the corresponding Sky, Functions, Structures, and Constraints sections in `references/upstream/ja/00-full.md`.
+Use this guide with `references/api-v5.md`, `references/visual-design.md`, and the `空・太陽・月のレシピ`, `雲のレシピ`, and `太陽と月` sections in `references/upstream/ja/00-full.md`. The Japanese snapshot is pinned in `references/upstream/SOURCE_REVISION.json`.
 
-## Sky hook
+## 1. Earth-sky hook and render order
 
-    fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
-        var out = bloxdDefaultSkyLight(sky);
-        // Adjust out.colour deliberately.
-        return out;
-    }
+The Sky hook is:
 
-This hook controls the colour of the Earth sky. The default helper preserves the game's sky settings, including luminance, turbidity, Rayleigh scattering, and tint.
+```wgsl
+fn bloxdSkyLight(sky: BloxdSkyIn) -> BloxdSky {
+    var out = bloxdDefaultSkyLight(sky);
+    // Adjust out.colour deliberately.
+    return out;
+}
+```
 
-The hook does not control skybox geometry, the actual sun disc, moon geometry, or star geometry. The engine composites fog, stars, then sun and moon after the Sky hook. `sunOpacity`, `moonOpacity`, and `starOpacity` in `BloxdSkyIn` are inputs describing later composition; they are not writable shape/texture controls.
+It changes Earth-sky colour only. It does not run for cube-textured skyboxes (`gloomy`, `interstellar`, `space_*`). `bloxdDefaultSkyLight` preserves the game's atmospheric baseline (luminance, turbidity, Rayleigh scattering, tint, and the small sun feature embedded in the sky colour). Starting from a blank colour discards that baseline.
 
-Therefore a normal shader pack cannot make the sun disc diamond-shaped, resize or stretch it, replace it with a sprite, or directly edit its outline. Do not describe cloud coverage, a screen-space colour patch, or a sky gradient as a true sun replacement.
+The important composition distinction is:
 
-## Cloud coverage
+1. The Sky hook returns the Earth-sky colour.
+2. The engine composites fog over that colour.
+3. The native star field is drawn, followed by native sun and moon billboards.
 
-Inside `bloxdSkyLight`, call `bloxdSetCloudCover(cover)` to set coverage from 0 (clear) to 1 (fully covered). The last call wins. Celestial objects are drawn only in the remaining clear regions. This is a coverage control, not the cloud shape generator.
+`BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` describe those later native layers. They are inputs, not writable geometry fields. `bloxdSky(direction)` samples sky colour from Surface / Light hooks; it does not include the later fog pass or native celestial billboards.
 
-## Custom cloud texture
+## 2. Native celestial objects: direct editing versus hide-and-repaint
 
-The bake hook is optional for packs that do not read the custom cloud field. If the pack uses any of `bloxdCloudTexel`, `bloxdCloudSignedDistance`, or `bloxdCloudSignedDistanceAhead`, defining `bloxdCloudTexture` is mandatory. Define the bake hook as follows:
+There are no direct shader-pack hooks for editing the native sun/moon billboard geometry, the star cube, or a cube skybox. Do not claim that a pack changes the actual native mesh or texture.
 
-    fn bloxdCloudTexture(texel: vec2i) -> f32 {
-        // Generate a deterministic periodic field for this texel.
-        return 0.0;
-    }
+However, the Earth-sky hook and `bloxdSetCloudCover` support a useful **hide-and-repaint approximation**:
 
-The engine bakes a 512×512 field once per texel outside the normal render pass. Built-in noise functions are available there, but frame-wide functions and world-position conversion are not. Choose noise scales with their built-in repeat periods in mind; use an explicitly periodic function when the desired bake period is known. The current API also exposes `bloxdCloudTextureSize`, `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead`. Verify their exact signatures and semantics in the bundled Functions page before use.
+- Compute the angular offset of the current `sky.direction` from the sun or moon direction.
+- Call `bloxdSetCloudCover` with a mask that covers the native billboard in that region.
+- Paint a replacement shape into `out.colour` at the same direction.
+- Multiply the replacement's opacity by the corresponding `sky.sunOpacity` or `sky.moonOpacity`.
 
-The field must repeat seamlessly over the full texture size. The hook returns one scalar per texel; values above 0 are one class and values at or below 0 are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read it with integer `vec2i` coordinates. The signed distance is measured in texels, negative on the positive-valued class, and capped at ±16; 0 can also mean that the engine could not determine a distance. Animate by offsetting later lookup coordinates; the baked field is not assumed to regenerate every frame. Since the read API is integer-addressed, sub-texel motion requires explicit interpolation between nearby texel samples and must only be attempted in a hook where the accessors are permitted. Avoid a discontinuity at either axis boundary.
+This can create a diamond, square, disc, four-point star, glow, crescent moon, or custom star field. It is not direct geometry editing: the replacement is painted into Earth-sky colour, so it is affected by the later fog pass. Native billboards are drawn above/without that fog. Test the horizon carefully.
 
-### Bake-hook restrictions
+`bloxdSetCloudCover(cover)` is a shared per-pixel mask for stars, sun, and moon. It is not an individual celestial visibility API. A cover of 1 hides all native celestial layers at that sky pixel; a cover of 0 leaves them visible; partial cover reduces all of them together. The last call in the Sky hook wins. A star-field replacement commonly uses cover 1 and draws its own stars into `out.colour`.
 
-Inside `bloxdCloudTexture`:
+When painting a replacement:
+- Start from `bloxdDefaultSkyLight(sky)` unless intentionally replacing the entire atmosphere.
+- Use a stable orthonormal basis perpendicular to the celestial direction and angular coordinates derived from `dot(sky.direction, right/up)`.
+- Keep raw angular coordinates distinct from coordinates normalized by the desired half-width. A cover helper that expects radians must not be passed already-normalized coordinates.
+- Follow `sky.sunOpacity` / `sky.moonOpacity`; do not infer visibility from sun height alone.
+- Check `length(bloxdSunDirection())` before normalizing. The moon direction is `-bloxdSunDirection()` only if the sun vector is non-zero. A zero vector does not reveal the moon direction.
+- Guard horizontal direction projections before normalizing; they can be zero when looking exactly up/down.
+- Do not use `select(0.0, value / length, length > 0.0)` as a divide-by-zero guard. WGSL may evaluate both value expressions. Use an explicit `if`.
 
-- Built-in noise functions are available when their signatures are documented.
-- Texture accessors such as `bloxdTexel` are unavailable.
-- Derivatives are unavailable.
-- `discard` is unavailable.
-- Frame-wide uniform functions such as `bloxdEyePosition` are unavailable.
-- `bloxdWorldPosition` is unavailable.
-- Do not assume any other helper can be called unless the current hook reference explicitly permits it.
+### Known defects to correct before borrowing the bundled sky recipe
 
-## Cloud quality
+The current upstream `recipes/sky.md` S5 moon example computes `u` and `v` already divided by `packMoonHalfWidth`, then passes them to `pack_hideMoonCover`, which divides by `packMoonHalfWidth` again. This makes the native-moon cover region far too small. Keep two coordinate pairs instead:
 
-A convincing field starts with coherent large-scale masses and clear gaps. Use secondary scales to shape boundaries and billows, then restrained fine detail. Smooth transitions rather than a single harsh threshold. Make density and coverage controls predictable. Animate lookup coordinates smoothly, not the bake itself. Test both wrap axes and several time offsets.
+```wgsl
+let uRaw = dot(sky.direction, right);
+let vRaw = dot(sky.direction, trueUp);
+bloxdSetCloudCover(pack_hideMoonCover(uRaw, vRaw));
 
-A single unlayered noise threshold often looks like speckles, foam, or camouflage instead of clouds. Treat the sign of the bake value as the class mask and use the signed-distance result only within its ±16-texel range. Check each noise function period against the 512-texel bake period; a function with a shorter built-in period may visibly tile even when the texture seam closes. Evaluate a rendered in-game view at the intended camera scale; a pretty scalar texture preview is not sufficient evidence that the cloud renderer will display natural clouds.
+let u = uRaw / packMoonHalfWidth;
+let v = vRaw / packMoonHalfWidth;
+// Use normalized u/v for the custom moon mask.
+```
 
-## Sky sampling from materials
+The S2 sun example's cover helper expects raw angular offsets; preserve that contract. Do not mix raw angular units, half-width-normalized units, degrees, and radians in one helper.
 
-`bloxdSky(direction)` can sample the sky colour from Surface / Light hooks. It does not expose the full scene colour and does not grant control over celestial geometry. Check its call-site restrictions and current behaviour for Earth sky versus skyboxes in the bundled Functions reference.
+## 3. Cloud texture: bake, accessors, and signed distance
 
-## Sun and time
+The engine exposes:
 
-`bloxdSunDirection()` may return a zero vector when the sun is absent. Check its length before normalization. `bloxdShadowDirection()` is the direction of the light casting engine shadows and should not be blindly treated as identical to the visible sun direction. `bloxdSeconds()` is elapsed page time, not the world's day/night clock; a default world may have a static sun.
+```wgsl
+const bloxdCloudTextureSize: i32 = 512;
+
+fn bloxdCloudTexture(texel: vec2i) -> f32 {
+    // Return a deterministic, periodic scalar for this texel.
+    return 0.0;
+}
+```
+
+The bake runs once per texel (262,144 values) outside the ordinary render pass. The bake hook is required if the pack calls any of `bloxdCloudTexel`, `bloxdCloudSignedDistance`, or `bloxdCloudSignedDistanceAhead`. Values above zero are one class (commonly cloud); zero and negative values are the other class.
+
+The accessors use integer `vec2i` coordinates and wrap across the 512×512 field:
+- `bloxdCloudTexel(texel)` reads the baked scalar.
+- `bloxdCloudSignedDistance(texel)` measures the nearest opposite class in texel units, negative for the positive-valued class and positive for the other class. It is capped at ±16; zero may also mean that the engine could not determine a distance.
+- `bloxdCloudSignedDistanceAhead(texel, direction)` measures in one direction and can skip up to `abs(r)-1` texels when marching in that direction.
+
+Bake restrictions:
+- Documented built-in noise functions are available.
+- Texture accessors, derivatives, `discard`, frame-wide functions such as `bloxdSeconds` / `bloxdEyePosition`, and `bloxdWorldPosition` are unavailable.
+- Do not assume other helpers are available unless the current hook reference explicitly permits them.
+
+The field must tile over the full 512×512 period. Account for the built-in repeat period of each noise function; closing the outer edge does not remove internal repetition. Use explicitly periodic gradient noise for larger structures and verify both axes at the actual sampling scale. The bake is static after pack load/code change. Animate by offsetting later lookups. Fractional movement requires interpolation between integer samples and is valid only in hooks allowed to call the cloud accessors.
+
+## 4. Building clouds that read as clouds
+
+Treat the cloud field as a coherent shape system, not a single noise threshold:
+
+1. A low-frequency region mask creates a few large cloud masses and broad clear gaps.
+2. A medium-frequency field creates rounded billows and varied boundaries.
+3. A restrained high-frequency field supplies edge detail without turning the image into static.
+4. Smooth continuous evaluation controls alpha at the silhouette; the baked signed-distance field adds interior depth, silver linings, and soft underside shading.
+5. Use sun direction for directional edge lighting. Preserve a blue-grey underside and avoid uniformly bright white clouds.
+6. Tie `bloxdSetCloudCover(alpha)` to the visible cloud opacity so native sun/moon/stars are occluded consistently behind clouds.
+
+A useful documented starting point is the upstream C2 multi-scale cumulus recipe: region noise at `p*0.5`, puff noise at `p`, detail at `p*2`, with periodic periods chosen to tile 512. Cirrus can use anisotropic noise and lower alpha. The C4 lighting recipe uses signed-distance depth, a sun-facing sample, a silver rim, and a blue-grey underside.
+
+## 5. Moving clouds and matching ground shadows
+
+Because the bake is static, move the lookup coordinates, not the bake. For wind vector `wind`, evaluate the field at `worldXZ - wind * bloxdSeconds()`. This makes the cloud pattern appear to move in the wind direction.
+
+Use a single shared world-to-texel mapping helper for:
+- the cloud texture/SDF lookup used by `bloxdSkyLight`;
+- the same moving cloud lookup used by Terrain / Model Light to calculate ground shadows.
+
+For a planar cloud layer, intersect the ground fragment's ray toward the light with the cloud height plane, map that world XZ hit through the same wind-offset helper, and sample the baked field. Keep an ambient-light floor instead of making cloud shadows fully black. A single plane is not volumetric; stacking separately mapped layers can approximate depth/parallax.
+
+### Known coordinate mismatch in the current upstream C2/C5 examples
+
+Audit the mapping before copying it. The bake maps `texel` to noise coordinates as:
+
+```wgsl
+let p = vec2f(texel) / vec2f(f32(bloxdCloudTextureSize)) * 16.0;
+// p = texel / 32.0 because bloxdCloudTextureSize is 512.
+```
+
+The sample's integer mapping is `texel = worldXZ / packCloudScale`. Therefore the corresponding continuous world-to-noise mapping is:
+
+```wgsl
+fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
+    return worldXZ / vec2f(packCloudScale * 32.0);
+}
+```
+
+The current upstream C2/C5 text instead divides by `packCloudScale * 16.0`, which is twice the frequency of the baked texture/SDF mapping. That can make the smooth coverage field and the baked mask/edge shading disagree. Either correct the continuous mapping as above or change the bake and integer lookup mapping together. Keep the 512-texel world period and both wrap seams consistent.
+
+## 6. Verification boundary
+
+The upstream recipe status says its examples passed an eight-variant WGSL validator and an offline WebGPU render check, but explicitly says in-game testing was not performed. Treat this as source-reported verification, not proof that the current live game build accepts or visually renders every example.
+
+For every delivered sky/cloud pack:
+- Re-check signatures and hook reachability against the current API pages.
+- Guard zero-length vectors and all divisions explicitly.
+- Check the bake, continuous field, SDF lookup, Sky coverage, and ground-shadow transforms use the same coordinate system.
+- Test the full 512×512 wrap in both axes and at multiple animation times.
+- Compile all eight variants in the target environment when available.
+- Capture actual in-game screenshots at the intended camera scale; a noise preview or offline render alone does not establish natural-looking clouds.
