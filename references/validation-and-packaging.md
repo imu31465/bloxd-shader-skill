@@ -67,6 +67,10 @@ Do not describe a pack as "tested" or "verified" unless the actual relevant vali
 - [ ] All eight variants are accounted for
 - [ ] Browser WebGPU validation and in-game visual checks are clearly reported
 
+## Separate limits for in-game catalogue publishing
+
+The local loader limits above are not the same as the in-game Shader Packs catalogue upload limits. The current upstream distribution guide lists a maximum 512 KB JSON payload for the complete uploaded pack, a pack name of 3–32 characters, and a description of at most 300 characters. A ZIP can satisfy the 32 MB local loader limit and still be too large for catalogue publication. The bundled `validate_pack.py` checks folder/ZIP packaging rules; it does not construct or validate the game's JSON publication payload, name/description limits, account eligibility, or generated catalogue screenshots.
+
 ## Report format
 
 When delivering a pack, state:

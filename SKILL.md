@@ -4,7 +4,7 @@ description: Create, modify, debug, optimize, validate, and package complete Blo
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 # Bloxd.io Shader Pack Development
@@ -30,7 +30,7 @@ For every non-trivial task:
 1. Search the bundled document for the exact hook, function, structure, field, macro, texture ID, diagnostic, guide, or recipe that the implementation will use. Read the complete surrounding section, not just a search-result fragment. When shell search is available, use `rg -n` or an equivalent search; otherwise use file search/read tools.
 2. Read `references/api-v5.md`, `references/sky-clouds-sun.md`, `references/visual-design.md`, and `references/agent-workflow.md` as applicable. Follow cross-references into the full bundled documentation.
 3. Verify exact signatures, field availability, return values, and hook call-site restrictions from the API reference. Never infer an API from its name.
-4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The bundled Japanese aggregate was compared against the current upstream Japanese aggregate on 2026-12-04 and matched exactly. The most recent upstream commit at that check only added the Korean localization; do not claim that the game runtime itself was checked.
+4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The Japanese bundle was refreshed on 2026-12-04 from upstream `main` at `b8523dc4ba0ff59f2f39413c614d09d732e7d628`. This includes the Japanese parity and shadow-guide corrections from the preceding `e036a4c` update. `references/upstream/SOURCE_REVISION.json` records the checked source commit and tree; this is a documentation check, not evidence that the live game runtime was inspected.
 5. Resolve conflicting documentation in this order:
    - The actual target game's live shader validator/header and compilation result, when available.
    - The current API v5 reference pages for hooks, functions, structures, variants, restrictions, texture API, lighting, and pack format.
@@ -49,7 +49,7 @@ The documentation is unofficial and AI-assisted. A documentation example is not 
 
 ## 3. Select the correct hook
 
-There are ten standard hooks: Terrain / Liquid / Model × Vertex / Surface / Light, plus `bloxdSkyLight`. `bloxdCloudTexture` is an additional optional bake hook. Every hook is optional; an omitted hook preserves the engine default for that stage.
+There are ten standard hooks: Terrain / Liquid / Model × Vertex / Surface / Light, plus `bloxdSkyLight`. `bloxdCloudTexture` is a separate optional bake hook. An omitted hook preserves the engine default for that stage; however, defining `bloxdCloudTexture` is mandatory if the pack calls `bloxdCloudTexel`, `bloxdCloudSignedDistance`, or `bloxdCloudSignedDistanceAhead`.
 
 | Target | What it renders | Choose these hooks |
 |---|---|---|
@@ -87,7 +87,7 @@ The loader validates all eight combinations:
 | Guard | Present in | Required treatment |
 |---|---|---|
 | `#ifndef BLOXD_STRICT` | allow variants only | Put each Vertex hook and all code reachable only from it behind this guard. Also guard `discard`. |
-| `#ifdef BLOXD_ALPHA` | all Liquid variants and allow Terrain / Model | Guard all reads/writes of `BloxdSurface.alpha`. |
+| `#ifdef BLOXD_ALPHA` | all allow variants (including `allow.sky`) and all Liquid variants | Guard every read/write of `BloxdSurface.alpha` where that field is used. |
 | `#ifdef BLOXD_SCENE_DEPTH` | all Liquid variants | Guard every call to `bloxdOpaqueBehind()` and the call graph that reaches it. |
 
 Do not assume a definition available in one variant exists in another. `BLOXD_STRICT` controls whether Vertex hooks and `discard` are allowed; `BLOXD_ALPHA` controls a conditional struct field; `BLOXD_SCENE_DEPTH` controls Liquid scene-depth access.
@@ -110,7 +110,14 @@ Do not assume a definition available in one variant exists in another. `BLOXD_ST
 - Use `localPosition` for model-local effects. It is zero for Terrain and Liquid.
 - Use UV coordinates only for texture-local effects. Respect `textureRotation` and mip level when sampling.
 - Do not use render-space coordinates for a persistent world pattern; check chunk/origin boundaries for visible swimming or popping.
-- `bloxdSeconds()` is elapsed page time, not the world's day/night clock. The documented default sun may be static.
+- `bloxdSeconds()` is elapsed page time, not the world's day/night clock. The documented game has no moving day/night cycle; the default sun, moon, and stars remain static during a session. `bloxdSunDirection()` can be zero when the sun is absent, while `bloxdShadowDirection()` follows the light that actually casts engine shadows (sun or moon); do not treat them as interchangeable.
+
+### Built-in noise and periodicity
+
+- The eight documented `bloxd*Noise*` functions are available from hooks and module-scope functions; the cloud bake hook may also use them. Check `references/api-v5.md` and the bundled Functions page for exact signatures and repetition behaviour.
+- Prefer `bloxdGradientNoise2dPeriodic` when a 2D field must tile at a chosen period. `bloxdGradientNoise4d` can make a seamless time loop by mapping time around a circle in its final two coordinates.
+- Do not assume the built-in non-periodic-looking functions are aperiodic: the value-noise family repeats every 256 units; `bloxdGradientNoise2d` has an approximately 209-unit diagonal repeat and `bloxdGradientNoise3d` an approximately 34-unit shortest diagonal repeat. These periods can create obvious repetition in a 512×512 cloud bake or a world-space material.
+- For any repeated field, choose the sampling scale and explicit period together. Verify both axes and corners at the exact 512-texel cloud boundary rather than assuming a visually seamless noise call automatically tiles.
 
 ### Flags and textures
 
@@ -135,7 +142,7 @@ Do not assume a definition available in one variant exists in another. `BLOXD_ST
 - `BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` are input observations, not writable geometry controls.
 - The documented hooks cannot reshape, resize, texture, replace, or directly recolour the actual sun disc, moon, or stars. They also cannot replace the skybox. Do not promise a diamond sun, custom sun sprite, custom moon, or space skybox.
 - `bloxdSetCloudCover(cover)` changes cloud coverage from 0 (clear) to 1 (fully covered); it does not create a custom cloud shape by itself.
-- `bloxdCloudTexture(texel)` bakes a 512×512 cloud texture once per texel outside the normal render pass. Its scalar values are classified by sign: values above 0 are one cloud-field class, while zero and negative values are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read that baked field using integer `vec2i` texel coordinates; the signed-distance helper reports texel-space distance to the nearest opposite class, capped at ±16, and returns 0 where the engine cannot determine it. Make the field periodic over the full texture size. Offset read coordinates to move the pattern; do not assume the bake regenerates every frame. Because the accessors take integer coordinates, do not claim fractional-texel motion from a float offset. For sub-texel movement, verify the accessors are permitted in the intended hook and interpolate adjacent integer samples yourself; otherwise use integer texel steps.
+- If any cloud-texture accessor is used, define `bloxdCloudTexture(texel: vec2i) -> f32`; the engine bakes the 512×512 field once per texel outside the normal render pass. Its scalar values are classified by sign: values above 0 are one cloud-field class, while zero and negative values are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read that baked field using integer `vec2i` texel coordinates; the signed-distance helper reports texel-space distance to the nearest opposite class, capped at ±16, and returns 0 where the engine cannot determine it. Make the field periodic over the full texture size. Offset read coordinates to move the pattern; do not assume the bake regenerates every frame. Because the accessors take integer coordinates, do not claim fractional-texel motion from a float offset. For sub-texel movement, verify the accessors are permitted in the intended hook and interpolate adjacent integer samples yourself; otherwise use integer texel steps.
 - In the bake hook, use only the documented available noise functions. Texture accessors, derivatives, `discard`, frame-uniform helpers such as `bloxdEyePosition`, and `bloxdWorldPosition` are unavailable.
 - For cloud work, implement coherent large masses, open gaps, smooth edges, multi-scale detail, and stable motion. A single hard-threshold noise layer usually reads as speckle/camouflage, not clouds. See `references/visual-design.md`.
 

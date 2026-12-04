@@ -4,8 +4,8 @@ The complete generated Japanese documentation is bundled in this repository at `
 
 - Upstream repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
 - Upstream branch: `main`
-- Upstream commit checked on 2026-12-04: `24f496a74ef86c724b9b4a81e75b26496bb7e967`
-- Upstream tree: `a3d9398167c99c991d8a85c3dcb7531b5917d77a`
+- Upstream commit checked on 2026-12-04: `b8523dc4ba0ff59f2f39413c614d09d732e7d628`
+- Upstream tree: `1376caedb46b4b39342ae97e93c54cd1365b2eb5`
 - Japanese source pages represented: 83
 - Bundled document: `references/upstream/ja/00-full.md`
 - Generated source file excluded from the page count: `ja/00-full.md` (the bundle itself is included locally)
@@ -25,6 +25,6 @@ The script refreshes only `references/upstream/ja/00-full.md`, `references/upstr
 
 For shader implementation, use the bundled document first. The summaries under `references/*.md` provide concise workflow guidance; the full API explanations, recipes, compatibility details, and troubleshooting material are in the bundled source snapshot. External links are kept for attribution and update checks, not as the only place where API details exist.
 
-During the 2026-12-04 audit, the bundled Japanese aggregate was compared byte-for-byte with upstream `ja/00-full.md` at the current `main` head and matched exactly. The latest upstream commit at that check updated the Korean localization; it did not change the Japanese aggregate. The `SOURCE_REVISION.json` file records the checked repository commit/tree, not a claim that the live game runtime or its validator was inspected.
+The v1.1.1 bundle had fallen behind the upstream parity pass: commit `e036a4c28017ddc42a48332d9b0a9e6191bf0fe3` rebuilt the Japanese shadow guide and corrected several Japanese API / policy sections, then regenerated `ja/00-full.md`. The 2026-12-04 refresh now bundles the current `main` aggregate at `b8523dc4ba0ff59f2f39413c614d09d732e7d628` (the latest commit itself only corrected a Russian fog-field identifier). The source sync script fetched the generated file and updated `SOURCE_REVISION.json`; the checked revision records documentation provenance, not a claim that the live game runtime or its validator was inspected.
 
 If the bundled snapshot and live upstream documentation differ, identify the newer source commit, refresh the snapshot, and review the diff. Do not mix API facts from different revisions without explicitly identifying the version. A routine sync updates the generated snapshot and revision metadata; review skill-specific summaries separately, because syncing upstream pages does not automatically make the skill's instructions current.

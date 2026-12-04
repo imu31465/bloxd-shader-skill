@@ -40,13 +40,13 @@ A robust procedural material or cloud field normally has:
 
 Use domain warping only when it improves the silhouette. Do not stack many unrelated octaves just to make the shader look complicated. A single unlayered hard-threshold noise field often resembles speckles, foam, or camouflage.
 
-Keep noise coordinates, frequencies, and thresholds in named constants. State their approximate world/texture scale in comments. Check the exact built-in noise function signatures in the bundled Functions reference; do not assume a GLSL or library signature.
+Keep noise coordinates, frequencies, and thresholds in named constants. State their approximate world/texture scale in comments. Check the exact built-in noise function signatures in the bundled Functions reference; do not assume a GLSL or library signature. The built-ins have repeat periods (including 256-unit value-noise periods and shorter diagonal simplex periods), so account for those repeats instead of treating them as infinitely non-repeating. Use `bloxdGradientNoise2dPeriodic` for a deliberately tiled 2D field and `bloxdGradientNoise4d` for a seamless time loop when appropriate.
 
 ## 4. Clouds: shape first, coverage second
 
 Bloxd exposes a specific cloud-texture path:
 
-- Define `bloxdCloudTexture(texel: vec2i) -> f32` to generate the 512×512 baked cloud field when using cloud-texture accessors.
+- If any cloud-texture accessor is used, define `bloxdCloudTexture(texel: vec2i) -> f32`; the hook is mandatory for those reads and generates the 512×512 baked cloud field.
 - The bake value is a signed class mask: values above 0 are one kind of texel; zero and negative values are the other.
 - `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` take integer `vec2i` texel coordinates. The signed-distance helper measures distance to the nearest opposite class in texel units, is capped at ±16, and can return 0 when the engine cannot determine the distance.
 - Make the baked field periodic across the full texture extent. Check the repeat period of each noise function; do not assume every noise function naturally tiles at 512. Test both wrap seams.

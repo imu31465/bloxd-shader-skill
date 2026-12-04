@@ -29,7 +29,7 @@ git clone https://github.com/imu31465/bloxd-shader-skill.git bloxd-shaderpack
 
 Alternatively, download the ZIP release and extract it into a directory named `bloxd-shaderpack`. Clients that support importing `.skill` archives can use the `.skill` release asset directly. A `.skill` file is a ZIP archive with the `.skill` extension; if a client does not recognize that extension, rename it to `.zip` and extract it. The archive contains `SKILL.md` at its root, not inside an extra wrapper folder.
 
-The complete Japanese source documentation is bundled locally at `references/upstream/ja/00-full.md`, so ordinary shader work does not need network access to the documentation site.
+The complete Japanese source documentation is bundled locally at `references/upstream/ja/00-full.md`, so ordinary shader work does not need network access to the documentation site. The bundled revision is recorded in `references/upstream/SOURCE_REVISION.json` and described in [the sync note](references/upstream-sync.md).
 
 ## Use
 
@@ -66,7 +66,7 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 1. Update `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`.
 2. Run `python scripts/validate_skill.py` and `python scripts/package_skill.py` locally; CI repeats both checks.
 3. Merge the versioned changes into `main`. The **Release skill packages** workflow reads `metadata.version`, validates the skill, builds both archives and automatically creates the matching GitHub Release if it does not already exist.
-4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.1.1`).
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.2.0`).
 5. Confirm the workflow succeeded and that the Release page contains the `.zip`, `.skill`, and `SHA256SUMS` assets. Updating files without confirming the published Release is not a completed distribution.
 
 Do not reuse an already-published version tag.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — Current upstream and API guidance
+
+- Refresh the bundled Japanese documentation after the upstream cross-language parity and shadow-guide corrections.
+- Correct the `BLOXD_ALPHA` variant matrix to include every allow variant, including `allow.sky`.
+- Document the eight built-in noise functions, their repeat periods, periodic tiling, and seamless time-loop options.
+- Clarify that custom cloud accessors require the `bloxdCloudTexture` bake hook and that frame-wide helpers are unavailable inside the bake.
+- Document the engine-owned `bloxdPackInputs` uniform and distinguish local loader ZIP limits from in-game catalogue publishing limits.
+- Update upstream provenance and release instructions.
+
 ## 1.1.1 — Pack validation completeness
 
 - Require at least one WGSL file and enforce the documented 1–256 file range.
