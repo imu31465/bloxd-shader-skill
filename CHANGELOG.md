@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2 — Safe and portable package generation
+
+- Reject symbolic links during package collection so linked files outside the skill cannot be silently copied into release archives.
+- Reject traversal, backslash, drive, alternate-stream, reserved-device, case-collision, and Unicode-normalization-collision archive paths.
+- Exclude an existing custom output directory from package inputs and prevent using the skill root itself as the output directory.
+- Strengthen upstream snapshot metadata validation for repository identity, branch, full commit/tree SHAs, page count, bundled-document path, and regular-file checks.
+- Add regression tests for symlink handling, archive path portability, deterministic archives, output-directory exclusion, and snapshot metadata validation.
+
 ## 1.2.1 — Reproducible sync and release gates
 
 - Pin upstream raw-document and license downloads to the exact commit recorded in snapshot metadata.

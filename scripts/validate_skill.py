@@ -32,14 +32,60 @@ REQUIRED_FILES = (
 )
 
 
+def validate_upstream_snapshot(root: Path = ROOT) -> list[str]:
+    """Validate snapshot metadata without trusting paths supplied by its JSON file."""
+    errors: list[str] = []
+    upstream_root = root / "references" / "upstream"
+    revision_path = upstream_root / "SOURCE_REVISION.json"
+    if revision_path.is_symlink() or not revision_path.is_file():
+        return ["upstream snapshot revision metadata is missing or not a regular file"]
+
+    try:
+        revision = json.loads(revision_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        return [f"upstream revision metadata could not be read: {exc}"]
+
+    if not isinstance(revision, dict):
+        return ["upstream revision metadata must contain a JSON object"]
+
+    expected_repository = "imu31465/Bloxd.io-How-To-Make-Shader-Packs"
+    if revision.get("upstream_repository") != expected_repository:
+        errors.append("upstream snapshot repository metadata is invalid")
+    if revision.get("branch") != "main":
+        errors.append("upstream snapshot branch metadata must be main")
+    for key in ("commit", "tree"):
+        value = revision.get(key)
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value):
+            errors.append(f"upstream snapshot {key} must be a full lowercase Git SHA")
+
+    if revision.get("bundled_document") != "ja/00-full.md":
+        errors.append("upstream snapshot bundled_document must be ja/00-full.md")
+
+    page_count = revision.get("source_page_count")
+    if type(page_count) is not int or page_count < 1:
+        errors.append("upstream snapshot source_page_count must be a positive integer")
+
+    document = upstream_root / "ja" / "00-full.md"
+    if document.is_symlink() or not document.is_file():
+        errors.append("bundled upstream document is missing or not a regular file")
+    elif document.stat().st_size == 0:
+        errors.append("bundled upstream document is empty")
+
+    license_path = upstream_root / "LICENSE"
+    if license_path.is_symlink() or not license_path.is_file():
+        errors.append("bundled upstream license is missing or not a regular file")
+
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--expected-version")
     args = parser.parse_args()
     errors: list[str] = []
 
-    if not SKILL_FILE.is_file():
-        errors.append("SKILL.md is missing")
+    if SKILL_FILE.is_symlink() or not SKILL_FILE.is_file():
+        errors.append("SKILL.md is missing or not a regular file")
         skill = ""
     else:
         skill = SKILL_FILE.read_text(encoding="utf-8")
@@ -73,8 +119,9 @@ def main() -> int:
         )
 
     for rel in REQUIRED_FILES:
-        if not (ROOT / rel).is_file():
-            errors.append(f"required file is missing: {rel}")
+        path = ROOT / rel
+        if path.is_symlink() or not path.is_file():
+            errors.append(f"required file is missing or not a regular file: {rel}")
 
     # Local Markdown links in SKILL.md must stay inside the skill directory.
     for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", skill):
@@ -103,17 +150,7 @@ def main() -> int:
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             errors.append(f"starter pack.json could not be read: {exc}")
 
-    revision_path = ROOT / "references" / "upstream" / "SOURCE_REVISION.json"
-    if revision_path.is_file():
-        try:
-            revision = json.loads(revision_path.read_text(encoding="utf-8"))
-            document = ROOT / "references" / "upstream" / revision.get("bundled_document", "")
-            if not document.is_file() or document.stat().st_size == 0:
-                errors.append("bundled upstream document is missing or empty")
-            if not revision.get("commit") or int(revision.get("source_page_count", 0)) < 1:
-                errors.append("upstream snapshot revision metadata is incomplete")
-        except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as exc:
-            errors.append(f"upstream revision metadata could not be read: {exc}")
+    errors.extend(validate_upstream_snapshot(ROOT))
 
     if errors:
         for error in errors:
