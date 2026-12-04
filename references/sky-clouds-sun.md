@@ -22,14 +22,14 @@ Inside `bloxdSkyLight`, call `bloxdSetCloudCover(cover)` to set coverage from 0 
 
 ## Custom cloud texture
 
-When using cloud-texture accessors, define the bake hook:
+The bake hook is optional for packs that do not read the custom cloud field. If the pack uses any of `bloxdCloudTexel`, `bloxdCloudSignedDistance`, or `bloxdCloudSignedDistanceAhead`, defining `bloxdCloudTexture` is mandatory. Define the bake hook as follows:
 
     fn bloxdCloudTexture(texel: vec2i) -> f32 {
         // Generate a deterministic periodic field for this texel.
         return 0.0;
     }
 
-The engine bakes a 512×512 field once per texel outside the normal render pass. The current API also exposes `bloxdCloudTextureSize`, `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead`. Verify their exact signatures and semantics in the bundled Functions page before use.
+The engine bakes a 512×512 field once per texel outside the normal render pass. Built-in noise functions are available there, but frame-wide functions and world-position conversion are not. Choose noise scales with their built-in repeat periods in mind; use an explicitly periodic function when the desired bake period is known. The current API also exposes `bloxdCloudTextureSize`, `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead`. Verify their exact signatures and semantics in the bundled Functions page before use.
 
 The field must repeat seamlessly over the full texture size. The hook returns one scalar per texel; values above 0 are one class and values at or below 0 are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read it with integer `vec2i` coordinates. The signed distance is measured in texels, negative on the positive-valued class, and capped at ±16; 0 can also mean that the engine could not determine a distance. Animate by offsetting later lookup coordinates; the baked field is not assumed to regenerate every frame. Since the read API is integer-addressed, sub-texel motion requires explicit interpolation between nearby texel samples and must only be attempted in a hook where the accessors are permitted. Avoid a discontinuity at either axis boundary.
 

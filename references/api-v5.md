@@ -78,6 +78,27 @@ Confirm exact signatures in the bundled Functions page before use.
 | `bloxdTexelNeighbourhood(...)` | 3×3 texture neighbourhood in Surface / Light only |
 | `bloxdOpaqueBehind()` | Liquid variant only; guard with `BLOXD_SCENE_DEPTH` |
 
+## Frame inputs, engine bindings, and noise
+
+Frame-wide helpers such as `bloxdEyePosition`, `bloxdRenderOffset`, `bloxdSunDirection`, `bloxdShadowDirection`, and `bloxdSeconds` read the engine-owned `bloxdPackInputs` uniform. It is 80 bytes at group 3 / binding 0 and carries the frame time, lighting state, render offset, sun direction, eye position, and shadow direction. The engine also owns the group-3 texture and storage bindings. Packs must not declare or rebind these resources; use the documented helper functions instead. These frame-wide helpers are available to ordinary hooks and module-scope functions, but not inside `bloxdCloudTexture`.
+
+The documented noise functions are available to all ordinary hooks and module-scope functions. The cloud bake hook may use noise too, subject to its separate restrictions:
+
+| Function | Signature | Repeat / use |
+|---|---|---|
+| `bloxdValueNoise2d` | `(vec2f) -> vec4f` | Four independent 0–1 channels; repeats every 256 units on both axes |
+| `bloxdValueNoise2dLattice` | `(vec2i) -> vec4f` | Integer lattice values; repeats every 256 units |
+| `bloxdValueNoise3d` | `(vec3f) -> vec4f` | Four channels; repeats every 256 units on each axis |
+| `bloxdValueNoise2dSlope` | `(vec2f) -> vec3f` | Value noise plus x/y slope in one read |
+| `bloxdGradientNoise2d` | `(vec2f) -> f32` | Simplex-style noise; approximately 209-unit diagonal repeat |
+| `bloxdGradientNoise2dPeriodic` | `(vec2f, vec2f, vec2i) -> vec2f` | Two independent channels; explicit positive x/y tile periods and seed |
+| `bloxdGradientNoise3d` | `(vec3f) -> f32` | Simplex-style noise; shortest diagonal repeat approximately 34 units |
+| `bloxdGradientNoise4d` | `(vec4f) -> f32` | Useful for seamless time loops by placing time on a circle in the final two coordinates |
+
+The built-in periods matter when creating large worlds or a 512×512 cloud bake: even a seamless texture boundary can contain visible internal repetition. Prefer the explicitly periodic 2D function when a known tile period is required, and test the actual boundary at the scale used by the shader. See the full Functions page for exact channel semantics and caveats.
+
+Cloud accessors (`bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead`) require a defined `bloxdCloudTexture(texel: vec2i) -> f32` bake hook. The bake runs outside the render pass, once per texel, and cannot call frame-wide helpers such as `bloxdEyePosition`, `bloxdWorldPosition`, texture accessors, derivatives, or `discard`.
+
 ## WGSL restrictions
 
 - No custom texture or sampler declarations.
@@ -121,6 +142,8 @@ Minimal manifest fields:
 | ZIP entries | 1,024 |
 
 Include at least one `.wgsl` file. Use valid UTF-8 for every file. Do not use Zip64, split, or encrypted archives. Avoid duplicate paths.
+
+These are local loader / archive limits. Publishing through the in-game Shader Packs catalogue has separate limits: a 512 KB total JSON upload payload, a pack name of 3–32 characters, and a description of at most 300 characters. `validate_pack.py` checks the local folder/ZIP contract; it does not emulate the game's publication payload or catalogue checks.
 
 ## Major API limits
 
