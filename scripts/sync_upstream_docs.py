@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -16,7 +17,6 @@ BRANCH = "main"
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "references" / "upstream"
 API_ROOT = f"https://api.github.com/repos/{OWNER}/{REPOSITORY}"
-RAW_ROOT = f"https://raw.githubusercontent.com/{OWNER}/{REPOSITORY}/{BRANCH}"
 USER_AGENT = "bloxd-shaderpack-skill-doc-sync/1.0"
 
 
@@ -40,6 +40,8 @@ def main() -> int:
     try:
         commit = fetch_json(f"{API_ROOT}/commits/{BRANCH}")
         commit_sha = commit["sha"]
+        if not isinstance(commit_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
+            raise RuntimeError("GitHub returned an invalid upstream commit SHA")
         tree_sha = commit["commit"]["tree"]["sha"]
         tree = fetch_json(f"{API_ROOT}/git/trees/{tree_sha}?recursive=1")
         if tree.get("truncated"):
@@ -56,8 +58,12 @@ def main() -> int:
         if source_page_count == 0:
             raise RuntimeError("No Japanese documentation pages were found")
 
-        document = fetch(f"{RAW_ROOT}/ja/00-full.md")
-        license_text = fetch(f"{RAW_ROOT}/LICENSE")
+        # Pin every raw download to the commit whose tree was counted above.
+        # Fetching from the mutable branch name could silently mix revisions if
+        # upstream main moves between the API and raw-content requests.
+        pinned_raw_root = f"https://raw.githubusercontent.com/{OWNER}/{REPOSITORY}/{commit_sha}"
+        document = fetch(f"{pinned_raw_root}/ja/00-full.md")
+        license_text = fetch(f"{pinned_raw_root}/LICENSE")
 
         document_path = DEST / "ja" / "00-full.md"
         document_path.parent.mkdir(parents=True, exist_ok=True)

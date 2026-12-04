@@ -4,7 +4,7 @@ description: Create, modify, debug, optimize, validate, and package complete Blo
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Bloxd.io Shader Pack Development

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 — Reproducible sync and release gates
+
+- Pin upstream raw-document and license downloads to the exact commit recorded in snapshot metadata.
+- Add mocked tests for commit-pinned synchronization, invalid source SHAs, and truncated trees.
+- Run the full validation/test suite before creating sync PRs and publishing releases, rather than relying only on a parallel CI workflow.
+
 ## 1.2.0 — Current upstream and API guidance
 
 - Refresh the bundled Japanese documentation after the upstream cross-language parity and shadow-guide corrections.
