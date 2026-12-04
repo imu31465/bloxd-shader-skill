@@ -1,8 +1,8 @@
 {
   "upstream_repository": "imu31465/Bloxd.io-How-To-Make-Shader-Packs",
   "branch": "main",
-  "commit": "b8523dc4ba0ff59f2f39413c614d09d732e7d628",
-  "tree": "1376caedb46b4b39342ae97e93c54cd1365b2eb5",
-  "source_page_count": 83,
+  "commit": "7f4971fca954db5bce8c4af107557f28bc94fdf4",
+  "tree": "cf900bdc7cebf1297cbff4ddf7f5b1c860597ff3",
+  "source_page_count": 85,
   "bundled_document": "ja/00-full.md"
 }

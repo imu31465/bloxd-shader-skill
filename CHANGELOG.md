@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.3 — Current sky, celestial, and cloud techniques
+
+- Refresh the bundled Japanese documentation to upstream `main` at `7f4971fca954db5bce8c4af107557f28bc94fdf4` (85 source pages).
+- Sync the sky/sun/moon and cloud recipes present in all ten upstream locales into the bundled Japanese snapshot and task-oriented skill guidance.
+- Correct the capability boundary: native celestial geometry is not directly editable, but Sky + `bloxdSetCloudCover` supports hide-and-repaint substitutes such as diamond suns, custom moons, and star fields.
+- Document the 512×512 cloud bake, signed-distance shading, multi-scale periodic cloud fields, wind-driven lookup, and aligned ground-shadow mapping.
+- Record and guard against two source-recipe defects: the moon cover helper's double-normalized coordinates and the C2/C5 cloud continuous-field scale mismatch.
+- Add regression checks for pinned source metadata, new sky/cloud recipe coverage, and the known mapping pitfalls.
+
 ## 1.2.2 — Safe and portable package generation
 
 - Reject symbolic links during package collection so linked files outside the skill cannot be silently copied into release archives.

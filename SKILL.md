@@ -4,7 +4,7 @@ description: Create, modify, debug, optimize, validate, and package complete Blo
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.2.2"
+  version: "1.2.3"
 ---
 
 # Bloxd.io Shader Pack Development
@@ -28,16 +28,16 @@ The full Japanese source documentation is bundled offline at `references/upstrea
 For every non-trivial task:
 
 1. Search the bundled document for the exact hook, function, structure, field, macro, texture ID, diagnostic, guide, or recipe that the implementation will use. Read the complete surrounding section, not just a search-result fragment. When shell search is available, use `rg -n` or an equivalent search; otherwise use file search/read tools.
-2. Read `references/api-v5.md`, `references/sky-clouds-sun.md`, `references/visual-design.md`, and `references/agent-workflow.md` as applicable. Follow cross-references into the full bundled documentation.
+2. Read `references/api-v5.md`, `references/sky-clouds-sun.md`, `references/visual-design.md`, and `references/agent-workflow.md` as applicable. For sky/celestial work, search the bundled aggregate for the `空・太陽・月のレシピ` section; for clouds, search for `雲のレシピ` and the related constants, functions, hooks, and sun/moon internals sections. Follow cross-references into the full bundled documentation.
 3. Verify exact signatures, field availability, return values, and hook call-site restrictions from the API reference. Never infer an API from its name.
-4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The Japanese bundle was refreshed on 2026-12-04 from upstream `main` at `b8523dc4ba0ff59f2f39413c614d09d732e7d628`. This includes the Japanese parity and shadow-guide corrections from the preceding `e036a4c` update. `references/upstream/SOURCE_REVISION.json` records the checked source commit and tree; this is a documentation check, not evidence that the live game runtime was inspected.
+4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The Japanese bundle was refreshed on 2026-12-04 from upstream `main` at `7f4971fca954db5bce8c4af107557f28bc94fdf4`. It includes the new sky/sun/moon and cloud recipes, the related render-order and API clarifications, and the current Japanese API/reference pages. `references/upstream/SOURCE_REVISION.json` records the checked source commit and tree; this is a documentation check, not evidence that the live game runtime was inspected.
 5. Resolve conflicting documentation in this order:
    - The actual target game's live shader validator/header and compilation result, when available.
    - The current API v5 reference pages for hooks, functions, structures, variants, restrictions, texture API, lighting, and pack format.
    - The bundled Japanese source snapshot.
    - Guides and recipes, after checking their code against the current API pages.
    - Internals/reverse-engineering notes, which are hypotheses or build-specific observations unless separately verified.
-6. Do not blindly copy examples. The bundled source includes research notes and some older guide material that can conflict with v5. In particular, reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hooks, and unsupported fields. Re-derive any recipe that disagrees with the current API contract. Check every copied normalization, division, conditional expression, and type conversion for zero/NaN hazards.
+6. Do not blindly copy examples. The bundled source includes research notes and some older guide material that can conflict with v5; reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hooks, and unsupported fields. The newly added sky/cloud recipes are useful design references, not permission to copy every expression verbatim: audit coordinate transforms, cover radii, zero-vector paths, `select()` operands, wrapping, and hook reachability. In particular, the source S5 moon-cover call double-normalizes its already-normalized coordinates, and the C2/C5 world-to-noise mapping does not match the baked texel mapping; the focused reference explains the corrections. Re-derive any recipe that disagrees with the current API contract. Check every normalization, division, conditional expression, and type conversion for zero/NaN hazards.
 
 Source project for attribution and update checks:
 
@@ -136,15 +136,29 @@ Do not assume a definition available in one variant exists in another. `BLOXD_ST
 - `bloxdAirShadow(t)` and `bloxdAirShadowSteps(offset, count)` are limited view-ray shadow samples, not a custom shadow map.
 - Check `length(bloxdSunDirection())` before normalizing. Never rely on `select()` to protect an invalid division or normalization: WGSL expressions passed to `select` can still be evaluated. Use an explicit `if` branch for zero-sensitive calculations.
 
-## 6. Sky, clouds, and hard capability limits
+## 6. Sky, celestial effects, clouds, and hard capability limits
 
-- `bloxdSkyLight(sky)` changes Earth-sky colour. The engine draws fog, stars, sun, and moon over it afterward.
-- `BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` are input observations, not writable geometry controls.
-- The documented hooks cannot reshape, resize, texture, replace, or directly recolour the actual sun disc, moon, or stars. They also cannot replace the skybox. Do not promise a diamond sun, custom sun sprite, custom moon, or space skybox.
-- `bloxdSetCloudCover(cover)` changes cloud coverage from 0 (clear) to 1 (fully covered); it does not create a custom cloud shape by itself.
-- If any cloud-texture accessor is used, define `bloxdCloudTexture(texel: vec2i) -> f32`; the engine bakes the 512×512 field once per texel outside the normal render pass. Its scalar values are classified by sign: values above 0 are one cloud-field class, while zero and negative values are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` read that baked field using integer `vec2i` texel coordinates; the signed-distance helper reports texel-space distance to the nearest opposite class, capped at ±16, and returns 0 where the engine cannot determine it. Make the field periodic over the full texture size. Offset read coordinates to move the pattern; do not assume the bake regenerates every frame. Because the accessors take integer coordinates, do not claim fractional-texel motion from a float offset. For sub-texel movement, verify the accessors are permitted in the intended hook and interpolate adjacent integer samples yourself; otherwise use integer texel steps.
-- In the bake hook, use only the documented available noise functions. Texture accessors, derivatives, `discard`, frame-uniform helpers such as `bloxdEyePosition`, and `bloxdWorldPosition` are unavailable.
-- For cloud work, implement coherent large masses, open gaps, smooth edges, multi-scale detail, and stable motion. A single hard-threshold noise layer usually reads as speckle/camouflage, not clouds. See `references/visual-design.md`.
+### Earth sky and celestial objects
+
+- `bloxdSkyLight(sky)` changes only the Earth-sky colour. It does not run for cube-textured skyboxes such as `gloomy`, `interstellar`, or `space_*`.
+- Start from `bloxdDefaultSkyLight(sky)` when preserving the game's Preetham-style scattering settings and the small sun feature embedded in the sky colour matters. Replacing the output from scratch removes that baseline.
+- The actual native sun/moon billboards, star cube, and skybox geometry have no direct shader-pack hooks. Do not claim to edit their mesh, texture, or native outline.
+- A **painted replacement is possible** on Earth sky: inside `bloxdSkyLight`, use `bloxdSetCloudCover(cover)` to hide the native celestial layers for that sky pixel, then paint a replacement disc, diamond, square, four-point star, crescent, or custom star field into `out.colour`. This is a hide-and-repaint approximation, not direct geometry editing. See `references/sky-clouds-sun.md` and the bundled `recipes/sky.md`.
+- `bloxdSetCloudCover` is a shared per-pixel mask for stars, sun, and moon. It is not a separate visibility switch for each object; all native celestial layers are reduced together by the remaining clear fraction. The last call wins.
+- `BloxdSkyIn.sunOpacity`, `moonOpacity`, and `starOpacity` are input observations. Use them to make the painted substitute follow the game's visibility, but do not treat them as writable geometry controls.
+- Painted sky-colour replacements are behind the later fog pass, while native billboards are drawn above/without that fog. Replacements can therefore fade into horizon fog differently. `bloxdSky(direction)` can sample the painted sky colour from Surface / Light hooks, but does not return native billboards or the later fog.
+- Check `length(bloxdSunDirection())` before normalization. The moon direction is inferable as `-bloxdSunDirection()` only when that vector is non-zero; when it is zero, do not invent a moon direction. The engine has no automatic day/night clock; a world may update `inclination` itself.
+- Guard horizontal projections before normalizing them at the zenith/nadir. Do not rely on `select()` to protect a division by a possibly zero vector.
+
+### Custom cloud field and rendering
+
+- `bloxdCloudTextureSize` is the `i32` constant `512`. If any cloud-texture accessor is used, define `bloxdCloudTexture(texel: vec2i) -> f32`; the engine bakes the field once per texel outside the normal render pass.
+- The bake returns one scalar class mask per texel: values above zero are one class; zero and negative values are the other. `bloxdCloudTexel`, `bloxdCloudSignedDistance`, and `bloxdCloudSignedDistanceAhead` use integer `vec2i` coordinates. Signed distance is in texel units, negative in the positive-valued class, capped at ±16, and may return zero when the engine cannot determine it. The directional variant can skip up to `abs(distance)-1` samples while marching in its direction.
+- The bake is static for the loaded pack. Animate by moving lookup coordinates, not by expecting `bloxdCloudTexture` to run every frame. For sub-texel movement, explicitly interpolate integer samples and only in hooks where those accessors are permitted.
+- The bake hook may use documented noise functions, but not texture accessors, derivatives, `discard`, frame-wide helpers such as `bloxdSeconds` / `bloxdEyePosition`, or `bloxdWorldPosition`.
+- Build recognisable clouds from broad coherent masses and clear gaps, then medium billows and restrained fine detail. Use periodic multi-scale noise, smooth continuous coverage, and signed-distance samples for edge/depth shading. A single hard threshold often looks like speckles, foam, or camouflage.
+- Keep one shared world-to-texel mapping for the Sky drawing and all Light hooks that cast cloud shadows. Apply wind consistently to both the continuous field and integer texture lookups; derive ground shadows by intersecting the light ray with the cloud layer and sampling the same moving field. Keep an ambient-light floor. A single planar layer is not volumetric; additional layers can approximate parallax.
+- Audit the bundled `recipes/clouds.md` mapping math before copying: with the documented bake map `p = texel * (16/512)` and `texel = worldXZ / scale`, the matching continuous coordinate is `worldXZ / (scale*32)`, not `/ (scale*16)`. Either correct the continuous mapping or change both mappings consistently, then verify the wrap seams and that sky shading, cover, and ground shadows align.
 
 Other important limitations: no custom textures/samplers, no general-purpose screen-space or post-process hook, no scene-colour input, no general scene-depth input, no custom shadow map, no true SSR/refraction, and no post-process bloom/DOF/chromatic aberration. `bloxdOpaqueBehind()` is a Liquid-only depth query and does not grant general scene depth. See the bundled Constraints guide before promising these effects.
 
