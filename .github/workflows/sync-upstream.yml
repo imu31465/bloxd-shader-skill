@@ -19,6 +19,26 @@ jobs:
           python-version: "3.12"
       - name: Refresh bundled documentation snapshot
         run: python scripts/sync_upstream_docs.py
+      # The PR is created with GITHUB_TOKEN. Such events do not reliably start
+      # separate pull_request workflows, so validate the exact refreshed tree here.
+      - name: Validate refreshed snapshot before opening PR
+        run: |
+          python scripts/validate_skill.py
+          python scripts/validate_pack.py examples/minimal
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          root = Path("examples/minimal")
+          destination = Path(os.environ["RUNNER_TEMP"]) / "minimal-pack.zip"
+          with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+              for path in sorted(root.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(root).as_posix())
+          PY
+          python scripts/validate_pack.py "$RUNNER_TEMP/minimal-pack.zip"
+          python -m unittest discover -s tests -v
+          python scripts/package_skill.py --output "$RUNNER_TEMP/bloxd-shaderpack-sync-check"
       - name: Open or update a reviewable sync PR
         uses: peter-evans/create-pull-request@v7
         with:

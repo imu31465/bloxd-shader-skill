@@ -58,12 +58,30 @@ jobs:
           echo "value=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Validate and build distribution files
+      - name: Run full validation and unit tests before publication
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           python scripts/validate_skill.py --expected-version "$RELEASE_TAG"
-          python scripts/package_skill.py --version "$RELEASE_TAG" --output dist
+          python scripts/validate_pack.py examples/minimal
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          root = Path("examples/minimal")
+          destination = Path(os.environ["RUNNER_TEMP"]) / "minimal-pack.zip"
+          with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
+              for path in sorted(root.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(root).as_posix())
+          PY
+          python scripts/validate_pack.py "$RUNNER_TEMP/minimal-pack.zip"
+          python -m unittest discover -s tests -v
+
+      - name: Build distribution files
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: python scripts/package_skill.py --version "$RELEASE_TAG" --output dist
 
       - name: Check whether this version is already published
         id: published
