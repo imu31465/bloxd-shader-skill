@@ -67,6 +67,10 @@ Visual acceptance for a natural cloud field:
 - Make `bloxdSetCloudCover(alpha)` track the visible cloud opacity so the native celestial layers are hidden consistently behind dense cloud areas.
 - For moving clouds and ground shadows, share exactly one wind-aware world-to-texel mapping between Sky and Light hooks. Intersect the light ray with the cloud-layer plane and preserve some ambient light.
 - A planar layer is not volumetric; use multiple independently mapped layers only when the expected visual benefit justifies their extra cost.
+- For a block-built thick cloud deck, the underside and side walls must be visually distinct; otherwise the occupancy march collapses into a flat checkerboard plane.
+- Keep the horizon dome/fade stable: distant cells should not stretch into rings or flicker as the view approaches the horizon.
+- Check X-dominant, Z-dominant, diagonal/corner, and all signed ray directions for DDA traversal consistency; the side face must correspond to the first occupied texel entered through a cell boundary.
+- Tune bake coverage, cloud texel size, layer depth, and sky-transmission shares together. These controls are coupled; changing one can alter both silhouette density and apparent thickness.
 
 Cloud bake restrictions matter: do not call texture accessors, derivatives, `discard`, frame-wide uniform functions, or `bloxdWorldPosition` from the bake hook. Use only helpers documented as available there.
 

@@ -11,6 +11,9 @@ It is designed to make an AI coding assistant use the actual Bloxd shader-pack A
 - API v5 hooks, structures, lighting, shadows, textures, and noise
 - Strict / allow variants and conditional fields
 - Custom cloud rendering, celestial hide-and-repaint techniques, and sky coverage
+- Water and ice rendering recipes, texel-stable glints, analytic wave gradients, and depth-aware shore foam
+- Multi-file authoring architecture, compile-time feature switches, and Surface-to-Light data handoff
+- Shared lighting pipelines, stable GPU hashes, wrap-safe animation cycles, and colour grading
 - Visual design criteria, coordinate spaces, procedural shapes, performance, troubleshooting, in-game iteration, and ZIP packaging
 
 ## Important capability boundary
@@ -40,7 +43,10 @@ Ask the assistant to create or modify a Bloxd shader pack and describe the desir
 - `SKILL.md` — main skill instructions and non-negotiable API rules
 - `references/upstream/ja/00-full.md` — bundled full Japanese documentation snapshot for offline reference
 - `references/api-v5.md` — hook, variant, manifest, and API quick reference
-- `references/sky-clouds-sun.md` — Earth sky, hide-and-repaint celestial effects, realistic cloud fields, moving clouds, shadows, and known recipe pitfalls
+- `references/sky-clouds-sun.md` — Earth sky, hide-and-repaint celestial effects, continuous and block-built clouds, moving shadows, and known recipe pitfalls
+- `references/water-and-ice.md` — layered water, analytic wave normals, depth absorption, shore foam, and stable ice glints
+- `references/pack-architecture.md` — single-file packaging, compile-time switches, private data handoff, derivatives, and shared lighting design
+- `references/lighting-and-math.md` — lighting order, real shadows, block light, stable hashes, analytic value noise, and wrap-safe timing
 - `references/visual-design.md` — visual acceptance criteria, procedural field design, clouds, water, materials, and quality review
 - `references/agent-workflow.md` — end-to-end AI execution gates from inspection to verified delivery
 - `references/validation-and-packaging.md` — implementation, testing, and packaging workflow
@@ -66,7 +72,7 @@ Both archives contain the skill files with `SKILL.md` at the archive root. The t
 1. Update `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`.
 2. Run `python scripts/validate_skill.py`, `python -m unittest discover -s tests -v`, and `python scripts/package_skill.py` locally; the release workflow repeats structural, pack, and unit-test checks before publishing.
 3. Merge the versioned changes into `main`. The **Release skill packages** workflow reads `metadata.version`, validates the skill, builds both archives and automatically creates the matching GitHub Release if it does not already exist.
-4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.2.3`).
+4. To publish manually, open GitHub Actions → **Release skill packages** → **Run workflow** and enter the same version (for example, `1.2.4`).
 5. Confirm the workflow succeeded and that the Release page contains the `.zip`, `.skill`, and `SHA256SUMS` assets. Updating files without confirming the published Release is not a completed distribution.
 
 Do not reuse an already-published version tag.

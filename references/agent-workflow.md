@@ -34,6 +34,8 @@ Create a small table before coding:
 | Water transparency / depth | Liquid Surface / Light | scene depth when enabled | `BLOXD_ALPHA`, `BLOXD_SCENE_DEPTH` |
 | Water geometry waves | Liquid Vertex | vertex position | allow-only; guard entire hook and dependencies |
 | Player / item / model style | Model Surface / Light | model local position and flags | distinguish placed, held, dropped, thrown, lifeform |
+| Water appearance | Liquid Surface / Light | world-space wave field, view/light half-vectors | pseudo-reflection only; no scene colour or SSR; depth/alpha guards |
+| Ice material | Terrain Light + `bloxdTextureIdIce` | world-stable texel identity | do not branch on ice texture IDs in Model; preserve AO and fog order |
 | Earth sky colour | Sky Light | sky direction | Earth sky only; default helper preserves atmosphere |
 | Painted sun/moon/star replacement | Sky Light + `bloxdSetCloudCover` | angular offset from celestial direction | hide native layers, then repaint; shared cover mask; replacement is behind fog |
 | Cloud shape and shading | Cloud Texture + Sky Light + cloud accessors | periodic 512×512 field and sky-ray intersection | one-time bake; align continuous noise and integer texel mappings |
@@ -53,7 +55,7 @@ Search the bundled full documentation for every symbol and field that will be us
 - Texture API and texture catalogue, if sampling textures
 - Lighting and shadow API, if changing illumination
 - Pack format, validation, testing, performance, and constraints
-- The specific recipes/guides relevant to the requested effect; for skies search the bundled `空・太陽・月のレシピ` section, and for clouds search `雲のレシピ` plus the `太陽と月` internals section
+- The specific recipes/guides relevant to the requested effect: for water/ice read `references/water-and-ice.md` and the bundled `水のレシピ` / `氷のレシピ`; for architecture and shared pipeline read `references/pack-architecture.md` and the bundled `パックの設計` section; for lighting/math read `references/lighting-and-math.md` plus the bundled `照明` / `数式小技集`; for sky/cloud read `references/sky-clouds-sun.md` and the bundled `空・太陽・月のレシピ` / `雲のレシピ`.
 - Audit recipe coordinate units, cover-mask dimensions, zero-vector paths, `select()` operands, and wrap periods before copying. The current source S5 moon cover and C2/C5 cloud coordinate examples contain issues documented in `references/sky-clouds-sun.md`.
 
 Treat a recipe as an example, not as an API authority. Check its hook signature, API version, field names, macro guards, arithmetic, and fog/emission handling before borrowing it. Do not copy a v4 snippet into a v5 pack.
@@ -77,7 +79,7 @@ For procedural fields, define the low-frequency structure first and use detail l
 - Use prefixed helper names and avoid duplicate names across files.
 - Keep separate concerns separate: Vertex for geometry, Surface for material output, Light for final lighting, Sky for Earth-sky output, Cloud Texture for the baked cloud field.
 - Guard conditional fields/calls and every reachable helper, not merely the call site.
-- Handle zero vectors, division, `pow`, alpha, texture IDs, texture rotation, wrap boundaries, and precision. For Sky, distinguish native celestial geometry from hide-and-repaint output; for clouds, share one wind-aware world-to-texel transform across sky and ground-shadow hooks.
+- Handle zero vectors, division, `pow`, alpha, texture IDs, texture rotation, wrap boundaries, and precision. For water/ice, also audit derivative ordering, depth variants, private per-fragment handoff, AO, and fog. For Sky, distinguish native celestial geometry from hide-and-repaint output; for clouds, share one wind-aware world-to-texel transform across sky and ground-shadow hooks and test DDA boundary ordering for block clouds.
 - Use only documented functions. Do not declare custom texture/sampler resources or pretend a missing post-process stage exists.
 
 ## Gate 7 — Perform static and structural checks
