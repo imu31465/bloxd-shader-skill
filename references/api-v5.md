@@ -84,6 +84,12 @@ Confirm exact signatures in the bundled Functions page before use.
 
 `bloxdCloudSignedDistance` is measured in texels, is negative in the positive-valued class, positive in the other class, and is capped at ±16. A zero result can also mean that the engine could not determine the distance. `bloxdCloudSignedDistanceAhead(texel, direction)` measures in the forward direction and can skip up to `abs(r)-1` texels while marching.
 
+## Fragment derivatives and private per-fragment data
+
+`dpdx`, `dpdy`, and `fwidth` are fragment-stage tools for Surface / Light, not Vertex. The current source documents that the validator automatically negates `dpdy` calls; do not add a second sign inversion. Derivative-dependent calculations that use neighbouring helper invocations must be reached before divergent early returns, especially when reconstructing an opaque-behind normal for shore foam.
+
+WGSL `var<private>` is available for per-fragment Surface-to-Light handoff in the documented generated fragment pipeline. It is not cross-frame or cross-draw storage. Write a complete safe struct on every Surface path before return; guard optional fields using the same engine macros as the corresponding IO fields.
+
 ## Frame inputs, engine bindings, and noise
 
 Frame-wide helpers such as `bloxdEyePosition`, `bloxdRenderOffset`, `bloxdSunDirection`, `bloxdShadowDirection`, and `bloxdSeconds` read the engine-owned `bloxdPackInputs` uniform. It is 80 bytes at group 3 / binding 0 and carries the frame time, lighting state, render offset, sun direction, eye position, and shadow direction. The engine also owns the group-3 texture and storage bindings. Packs must not declare or rebind these resources; use the documented helper functions instead. These frame-wide helpers are available to ordinary hooks and module-scope functions, but not inside `bloxdCloudTexture`.

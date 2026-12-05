@@ -50,7 +50,7 @@ When painting a replacement:
 
 ### Known defects to correct before borrowing the bundled sky recipe
 
-The current upstream `recipes/sky.md` S5 moon example computes `u` and `v` already divided by `packMoonHalfWidth`, then passes them to `pack_hideMoonCover`, which divides by `packMoonHalfWidth` again. This makes the native-moon cover region far too small. Keep two coordinate pairs instead:
+The upstream `recipes/sky.md` S5 moon example (included in the bundle’s `空・太陽・月のレシピ` section) computes `u` and `v` already divided by `packMoonHalfWidth`, then passes them to `pack_hideMoonCover`, which divides by `packMoonHalfWidth` again. This makes the native-moon cover region far too small. Keep two coordinate pairs instead:
 
 ```wgsl
 let uRaw = dot(sky.direction, right);
@@ -133,7 +133,26 @@ fn pack_cloudCoords(worldXZ: vec2f) -> vec2f {
 
 The current upstream C2/C5 text instead divides by `packCloudScale * 16.0`, which is twice the frequency of the baked texture/SDF mapping. That can make the smooth coverage field and the baked mask/edge shading disagree. Either correct the continuous mapping as above or change the bake and integer lookup mapping together. Keep the 512-texel world period and both wrap seams consistent.
 
-## 6. Verification boundary
+## 6. Block-built clouds: thick-layer ray marching
+
+The new upstream C7 recipe is a different rendering style from the continuous flat cloud layers in C1-C6. It treats the 512×512 baked mask as a horizontal occupancy map and extrudes that map through a finite vertical depth. A sky ray enters the layer at `bottom`, exits at `top`, and traverses the 2D texel grid. This creates obvious block-shaped cloud cells, a visible underside, darker sides, and a thick deck rather than a smooth flat sheet.
+
+Core components:
+- **Coverage-calibrated bake:** combine coarse and fine periodic noise, then apply a fixed affine remap before subtracting the chosen threshold. The constants are coupled to the noise scale and texel size; changing cloud size, period, or threshold requires recalibrating the expected coverage.
+- **Thick layer projection:** map the ray to bottom and top intersections at `cloudHeight` and `cloudHeight + cloudDepth`, converted to texel coordinates. A dome term such as `direction.xz / (direction.y + dome)` bounds the horizon slope so distant blocks do not stretch into a thin unstable ring. Add a horizon fade.
+- **2D DDA traversal:** compute the parametric time to the next X and Z texel boundaries (`next.x`, `next.y`); visit whichever boundary is reached first, then increment that axis's next-boundary time. Repeat until the ray exits the layer. Positive and negative direction components need separate boundary distances.
+- **Distance-ahead acceleration:** `bloxdCloudSignedDistanceAhead(texel, delta)` can skip the next `abs(r)-1` same-class texels. A negative result means the current ray starts inside the positive/cloud class; zero means the engine could not determine the distance, so fall back to a direct texel walk. Treat returned distance and march direction consistently.
+- **Bottom versus side shading:** the first occupied texel at the start of the ray is the underside; an occupied texel entered through an X/Z boundary is a side. Give them separate sky-transmission shares (`skyInClouds` versus `skyInSides`) to make the block structure visible.
+
+Important source-review warning: the published C7 prose explicitly says the DDA comparison must use the *current, updated* `next` boundary times after every step. Keep the comparison and the per-axis increment in the same loop iteration; do not accidentally reuse stale crossing times or advance the wrong axis. Test rays dominated by X, by Z, exact/near corner crossings, and all four sign combinations.
+
+C7's layer height is a world-space plane in the sample, despite its comment calling it "above the camera"; inspect the actual camera Y and world placement in your implementation. A single extruded occupancy map is a blocky thick cloud deck, not a full volumetric simulation with internal density, multiple scattering, or physically based lighting.
+
+### Continuous-field mapping warning update
+
+The continuous mapping mismatch previously identified in C2/C5 is also repeated by the combined C6 sample: if the bake maps `p = texel * (16/512)` and integer sampling maps `texel = worldXZ / scale`, then the matching continuous coordinate is `worldXZ / (scale*32)`. The published C2/C5/C6 examples use `scale*16` in the continuous path, twice the baked frequency. Fix both paths consistently before using signed-distance shading, smooth coverage, and ground shadows together.
+
+## 7. Verification boundary
 
 The upstream recipe status says its examples passed an eight-variant WGSL validator and an offline WebGPU render check, but explicitly says in-game testing was not performed. Treat this as source-reported verification, not proof that the current live game build accepts or visually renders every example.
 

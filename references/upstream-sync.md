@@ -4,9 +4,9 @@ The complete generated Japanese documentation is bundled in this repository at `
 
 - Upstream repository: https://github.com/imu31465/Bloxd.io-How-To-Make-Shader-Packs
 - Upstream branch: `main`
-- Upstream commit checked on 2026-12-04: `7f4971fca954db5bce8c4af107557f28bc94fdf4`
-- Upstream tree: `cf900bdc7cebf1297cbff4ddf7f5b1c860597ff3`
-- Japanese source pages represented: 85
+- Upstream commit checked on 2026-12-04: `0ac066a55e0d8d39692a581b2afa7ba7d4c05bdc`
+- Upstream tree: `592e04b057c2f13398b56fc8552944fef6a371dc`
+- Japanese source pages represented: 88
 - Bundled document: `references/upstream/ja/00-full.md`
 - Generated source file excluded from the page count: `ja/00-full.md` (the bundle itself is included locally)
 - License: CC BY-SA 4.0; full license text is bundled at `references/upstream/LICENSE`
@@ -25,8 +25,10 @@ The script refreshes only `references/upstream/ja/00-full.md`, `references/upstr
 
 For shader implementation, use the bundled document first. The summaries under `references/*.md` provide concise workflow guidance; the full API explanations, recipes, compatibility details, and troubleshooting material are in the bundled source snapshot. External links are kept for attribution and update checks, not as the only place where API details exist.
 
-The 2026-12-04 refresh bundles upstream main at 7f4971fca954db5bce8c4af107557f28bc94fdf4 (tree cf900bdc7cebf1297cbff4ddf7f5b1c860597ff3). Since the preceding snapshot, the source added the sky/sun/moon recipes, cloud recipes, expanded celestial render-order details, and related API clarifications; these were also published across the other upstream language editions. The source sync script fetched the Japanese aggregate from the exact recorded commit and updated SOURCE_REVISION.json. The checked revision records documentation provenance, not a claim that the live game runtime or its validator was inspected.
+The 2026-12-04 refresh bundles upstream main at 0ac066a55e0d8d39692a581b2afa7ba7d4c05bdc (tree 592e04b057c2f13398b56fc8552944fef6a371dc). Since the previous snapshot, the source added full water and ice recipe systems, a large-pack architecture guide, an integrated lighting pipeline, reusable math recipes, and a block-built cloud ray-marching technique. The Japanese aggregate was regenerated from those source pages and fetched from the exact recorded commit. This pin records documentation provenance, not proof that the live game's current runtime was tested.
 
-The new recipes are detailed implementation references, but they still require review before copying. The focused skill guide records two concrete issues found in the source examples: the S5 moon-cover helper is passed coordinates that have already been normalized by the half-width, and C2/C5 use a continuous noise scale that differs by a factor of two from the baked texel mapping. The skill also requires zero-safe arithmetic and in-game visual verification.
+The focused skill references now cover those new workflows. Recipe examples still need independent review: the water W12 integration excerpt has a suspicious extra closing brace, and derivative-dependent shore foam must compute bloxdOpaqueBehind() / derivatives before divergent early returns. The C7 block-cloud DDA must update and compare the current next-boundary times after each step. The known C2/C5 continuous-cloud mapping mismatch also appears in C6: the published continuous field uses twice the frequency of the baked texel field unless the scale*32 mapping is applied. These are implementation-review warnings, not claims that every source example is invalid.
+
+Upstream recipe status labels and verification notes remain source-reported. A documentation sync does not compile all eight target variants or confirm in-game appearance; the skill requires those checks separately.
 
 If the bundled snapshot and live upstream documentation differ, identify the newer source commit, refresh the snapshot, and review the diff. Do not mix API facts from different revisions without explicitly identifying the version. A routine sync updates the generated snapshot and revision metadata; review skill-specific summaries separately, because syncing upstream pages does not automatically make the skill's instructions current.

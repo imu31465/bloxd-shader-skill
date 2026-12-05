@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.4 — Water, ice, architecture, lighting, and block-cloud systems
+
+- Refresh the Japanese upstream snapshot to `0ac066a55e0d8d39692a581b2afa7ba7d4c05bdc` (88 source pages).
+- Add task-specific guides for layered water and ice, pack architecture and per-fragment data flow, and the shared lighting/math toolbox.
+- Integrate analytic water gradients, stable texel glints, depth absorption, shore foam, AO-preserving ice whitening, and strict/allow variant guidance.
+- Add the volumetric-style block-cloud ray-march recipe, DDA ordering checks, and horizon dome mapping to the cloud guide.
+- Extend the known continuous-cloud coordinate mismatch warning to the C6 combined sample.
+- Add targeted regression tests for new source coverage and integration rules.
+
 ## 1.2.3 — Current sky, celestial, and cloud techniques
 
 - Refresh the bundled Japanese documentation to upstream `main` at `7f4971fca954db5bce8c4af107557f28bc94fdf4` (85 source pages).
