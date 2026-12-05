@@ -10,7 +10,7 @@ The 2D `pack_hash2` family hashes a floating-point cell without trigonometric pr
 
 ### PCG3D for stable texel identity
 
-`pack_hashCell(cell: vec3i) -> vec3f` yields three deterministic pseudo-random channels per integer cell. It suits per-texel sparkle selection, phase, grain, and per-cell variation. To get an additional channel, hash a deliberately distant integer offset such as `(0, 1048576, 0)` and use a component; small offsets can correlate with the original channels.
+`pack_hashCell(cell: vec3i) -> vec3f` yields three deterministic pseudo-random channels per integer cell. It suits per-texel sparkle selection, phase, grain, and per-cell variation. To make independent random streams for different effects, hash the same cell with a distinct fixed integer salt/offset for each effect. A different integer input is permuted and avalanched by PCG3D; a very large offset is a defensive way to avoid colliding with nearby real cells and to make the intent obvious, not a requirement for better randomness. Never reuse the same salt for two effects that should vary independently.
 
 For block-atlas texels, a common identity is `floor(position * texelsPerBlock - normal * 0.5) + renderOffset * texelsPerBlock`. The normal bias keeps boundary fragments associated with the texel just inside the face. Evaluate the effect at the texel centre so a whole texel turns on/off together. Hashing camera-relative positions without adding the render offset makes patterns crawl when the camera moves.
 
@@ -26,7 +26,37 @@ This analytic derivative is useful for water normals and domain warping; it avoi
 
 For `pack_hourCycle(cyclesPerHour, offset)`, use `hour = (bloxdSeconds() % 3600) / 3600` and `fract(hour * floor(cyclesPerHour) + offset)`. The `floor` is intentional: it guarantees an integer number of cycles per hour. Use a per-texel random phase so independent texels do not flash in sync. If the effect genuinely requires a non-integer cycle count, choose another time basis or accept and disclose the wrap seam.
 
-## 3. Colour measurement and soft clipping
+
+## 3. WGSL selection without a ternary operator
+
+WGSL has no `?:` ternary operator. Use `select(falseValue, trueValue, condition)`; the **false value comes first**. The condition is a `bool`, or a matching `vecN<bool>` for component-wise vector selection, and both candidate values must have the same type. There is no multi-way select; chain two-way selections or index an array with an integer.
+
+```wgsl
+let lightDirection = select(sunDirection, -sunDirection, moonward);
+let positiveStep = select(vec2f(-1.0), vec2f(1.0), delta > vec2f(0.0));
+```
+
+Vector selection is useful for per-axis stepping and compact value composition. Do not use it as a safety guard around division, normalization, or another invalid operation: both candidate expressions may be evaluated. Use an explicit `if` before a zero-sensitive calculation.
+
+## 4. Where WGSL floating-point values round
+
+WGSL constant expressions using abstract floating-point literals are evaluated before one final conversion to `f32`; runtime operations on `f32` values round at each operation. Consequently, algebraically equivalent expressions can produce different bit patterns because floating-point operations are not associative.
+
+- Where a value controls a discrete decision (threshold, `step` / `smoothstep` boundary, hash input, or exact comparison), cast constants deliberately with `f32(...)` at the intended boundary so the rounding point is explicit.
+- `i32(x)` truncates toward zero. For a negative value that must round down, apply `floor(x)` before converting.
+- Keep integer operand types aligned, such as `vec3i * i32`, rather than mixing integer vectors with floating-point scalars.
+- Preserve the source expression shape when a recipe explicitly relies on its rounding path; do not algebraically simplify it without checking the visual and numerical consequences.
+
+## 5. Two daylight signals with different jobs
+
+Do not conflate these:
+
+- **`daylight(light)`** derives general world brightness from `skyLightColour` luminance. It follows the actual lighting environment, including custom sky colour and shadowed fragments, and still works when the sun direction is zero. Use it for lighting, grading, and block-light decisions.
+- **`dayBySun(sun)`** derives the sun's height in the sky. It is scene-global and appropriate for reflected-sky colour, glint tint, and other effects describing what the sky looks like. In the reference water recipe, worlds without a sun count as day for this signal.
+
+Use fragment `skyLight` / sky openness as a visibility gate where needed. Do not use local shadowed daylight to change the reflected scene itself: two differently shadowed water fragments should still reflect the same sky. A sky signal and a visibility signal are separate inputs.
+
+## 6. Colour measurement and soft clipping
 
 - **BT.709 luminance** (`dot(rgb, vec3f(0.2126,0.7152,0.0722))`) is preferred for modern relative-luminance, saturation, and day/night work.
 - **BT.601 luma** (`0.299, 0.587, 0.114`) appears in older video-oriented examples; choose one convention consistently.
@@ -36,7 +66,7 @@ For `pack_hourCycle(cyclesPerHour, offset)`, use `hour = (bloxdSeconds() % 3600)
 
 Guard luminance and peak denominators with small positive floors. Clamp inputs before fractional powers. A `pow` exponent below one at a zero or negative base can create unstable values.
 
-## 4. Lighting pipeline stages
+## 7. Lighting pipeline stages
 
 A well-structured global light pipeline separates:
 1. **Lighting analysis:** derive day, shadow reach, block/held light, and composed world light once.
@@ -53,7 +83,7 @@ The engine composes light inputs using its documented maximum rule, not by simpl
 
 If replacing the engine's final light colour, start from the appropriate default output structure but deliberately reconstruct the colour path. Preserve albedo/AO, overlay/enchantment, and emission behavior; call `bloxdApplyFog` only once and as the final colour operation. If merely adding a modest effect, prefer modifying the default light result instead of rebuilding the whole pipeline.
 
-## 5. Daylight, shadows, block light, and grading
+## 8. Daylight, shadows, block light, and grading
 
 - **Sunless worlds:** determine daylight from the luminance of `skyLightColour`; a zero sun vector does not mean midnight.
 - **Real shadows:** derive the light-facing term from `bloxdShadowDirection()` and the face normal. Treat the raw `bloxdShadow()` value carefully because it may include normal-facing attenuation.
@@ -64,7 +94,7 @@ If replacing the engine's final light colour, start from the appropriate default
 
 All constants in `preset_ultra` are reference-pack tuning, not API defaults. Document units and interactions, and re-tune after changing sky colours, water waves, or the global grade.
 
-## 6. Verification checklist
+## 9. Verification checklist
 
 - Day/night remains meaningful when `bloxdSunDirection()` is zero.
 - Sun direction and shadow-casting direction are not conflated.

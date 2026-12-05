@@ -43,9 +43,56 @@ class SkillDocsIntegrationTests(unittest.TestCase):
         self.assertIn("Beer–Lambert", water)
         self.assertIn("dpdy", water)
         self.assertIn("var<private>", architecture)
-        self.assertIn("reads one `pack.wgsl` plus `pack.json`", architecture)
+        self.assertIn("reads **every `.wgsl` file**", architecture)
+        self.assertNotIn("reads one `pack.wgsl` plus `pack.json`", architecture)
         self.assertIn("PCG3D", lighting)
         self.assertIn("3600 seconds", lighting)
+
+
+    def test_loader_contract_does_not_require_a_special_wgsl_entry_file(self) -> None:
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        api = (ROOT / "references/api-v5.md").read_text(encoding="utf-8")
+        architecture = (ROOT / "references/pack-architecture.md").read_text(encoding="utf-8")
+        packaging = (ROOT / "references/validation-and-packaging.md").read_text(encoding="utf-8")
+        for document in (skill, api, architecture, packaging):
+            self.assertIn("lexicographic path order", document)
+        self.assertIn("not a special entry point", architecture)
+        self.assertIn("no specific WGSL filename is required", api)
+        self.assertNotIn("single packaged `pack.wgsl`", packaging)
+
+    def test_pack_preprocessor_flags_are_global_and_have_strict_syntax(self) -> None:
+        api = (ROOT / "references/api-v5.md").read_text(encoding="utf-8")
+        architecture = (ROOT / "references/pack-architecture.md").read_text(encoding="utf-8")
+        for document in (api, architecture):
+            self.assertIn("collects `#define` flags from every WGSL file", document)
+            self.assertIn("`#elif`", document)
+            self.assertIn("case-insensitive", document)
+            self.assertIn("undefined", document.lower())
+        self.assertIn("before it evaluates any `#ifdef`", architecture)
+
+    def test_water_opacity_stack_documents_glint_addition_foam_max_and_strict_floor(self) -> None:
+        water = (ROOT / "references/water-and-ice.md").read_text(encoding="utf-8")
+        for term in ("TEXEL_GLINT_ALPHA", "glint.x * TEXEL_GLINT * TEXEL_GLINT_ALPHA", "max(alpha, foam * FOAM_OPACITY)", "Strict floor and clamp"):
+            self.assertIn(term, water)
+        stack = water[water.index("## 7. Compose water opacity"): ]
+        self.assertLess(stack.index("Texel glint"), stack.index("Shore foam"))
+        self.assertLess(stack.index("Shore foam"), stack.index("Strict floor and clamp"))
+
+    def test_wgsl_math_guide_covers_select_rounding_and_salted_hash_streams(self) -> None:
+        lighting = (ROOT / "references/lighting-and-math.md").read_text(encoding="utf-8")
+        self.assertIn("select(falseValue, trueValue, condition)", lighting)
+        self.assertIn("condition is a `bool`", lighting)
+        self.assertIn("both candidate expressions may be evaluated", lighting)
+        self.assertIn("truncates toward zero", lighting)
+        self.assertIn("distinct fixed integer salt", lighting)
+        self.assertIn("dayBySun(sun)", lighting)
+        self.assertIn("`daylight(light)`", lighting)
+
+    def test_minimal_manifest_requires_only_api_version_and_name(self) -> None:
+        packaging = (ROOT / "references/validation-and-packaging.md").read_text(encoding="utf-8")
+        manual = (ROOT / "references/upstream/ja/00-full.md").read_text(encoding="utf-8")
+        self.assertIn("only required `pack.json` fields are `apiVersion`", packaging)
+        self.assertIn("検証が要求するのは `apiVersion` と `name` だけ", manual)
 
     def test_block_cloud_dda_and_c6_mapping_pitfall_are_documented(self) -> None:
         guide = (ROOT / "references/sky-clouds-sun.md").read_text(encoding="utf-8")

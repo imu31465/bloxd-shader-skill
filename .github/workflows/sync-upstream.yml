@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Refresh bundled documentation snapshot
         run: python scripts/sync_upstream_docs.py
       # The PR is created with GITHUB_TOKEN. Such events do not reliably start

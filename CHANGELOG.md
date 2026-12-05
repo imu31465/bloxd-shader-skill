@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.5 — Preset Ultra audit and loader/preprocessor corrections
+
+- Refresh the full Japanese offline manual to upstream `main` at `3beb977084716aa3aade2e201d97a65e2d0ce4a7` (tree `1b57ef98943402ae9ac1b5373e42bf2179848440`, 88 source pages), applying both upstream audit bundles before generating the aggregate.
+- Correct the loader contract: every `.wgsl` file is concatenated in lexicographic path order; `pack.wgsl` is conventional, not a special entry file.
+- Correct pack-defined preprocessor semantics: all `#define` flags are collected across the pack before any conditional is evaluated; document the validator's directive/name restrictions.
+- Add the reference pack's six-of-eleven hook coverage and the genuinely minimal manifest requirements.
+- Document the complete ordered water alpha stack, additive `TEXEL_GLINT_ALPHA`, and opaque foam maximum.
+- Expand WGSL math guidance for `select()`, f32 rounding, integer conversion, salted PCG3D streams, and separate daylight / sun-height signals.
+- Add regression checks for loader, preprocessor, water opacity, and math guidance.
+
 ## 1.2.4 — Water, ice, architecture, lighting, and block-cloud systems
 
 - Refresh the Japanese upstream snapshot to `0ac066a55e0d8d39692a581b2afa7ba7d4c05bdc` (88 source pages).

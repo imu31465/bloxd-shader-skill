@@ -4,7 +4,7 @@ description: Create, modify, debug, optimize, validate, and package complete Blo
 license: CC-BY-SA-4.0
 metadata:
   author: imu31465
-  version: "1.2.4"
+  version: "1.2.5"
 ---
 
 # Bloxd.io Shader Pack Development
@@ -30,14 +30,14 @@ For every non-trivial task:
 1. Search the bundled document for the exact hook, function, structure, field, macro, texture ID, diagnostic, guide, or recipe that the implementation will use. Read the complete surrounding section, not just a search-result fragment. When shell search is available, use `rg -n` or an equivalent search; otherwise use file search/read tools.
 2. Read `references/api-v5.md`, `references/visual-design.md`, and `references/agent-workflow.md` as applicable. Load the focused guide for the effect: `water-and-ice.md` for water/ice; `pack-architecture.md` for multi-file packs, compile-time features, surface-to-light data, or cross-material integration; `lighting-and-math.md` for lighting pipelines, shadows, hash/noise, colour grading, or timed effects; `sky-clouds-sun.md` for sky/celestial/cloud effects. Then search the bundled aggregate for the matching recipe and API/internal sections. Follow cross-references into the complete bundled documentation.
 3. Verify exact signatures, field availability, return values, and hook call-site restrictions from the API reference. Never infer an API from its name.
-4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The Japanese bundle was refreshed from upstream `main` at `0ac066a55e0d8d39692a581b2afa7ba7d4c05bdc`. It adds the water and ice recipe systems, a pack-architecture guide, an integrated lighting pipeline, a math toolbox, and block-cloud ray marching, alongside refinements to clouds. `references/upstream/SOURCE_REVISION.json` records the checked source commit and tree; this is a documentation check, not evidence that the live game runtime was inspected.
+4. Check the pinned upstream revision when the task depends on a newly added or potentially changed feature. The Japanese bundle was refreshed from upstream `main` at `3beb977084716aa3aade2e201d97a65e2d0ce4a7` (tree `1b57ef98943402ae9ac1b5373e42bf2179848440`). In addition to the water, ice, lighting, math, architecture, and block-cloud material, this revision clarifies that the loader concatenates every `.wgsl` file in path order, pack-defined `#define` flags are collected globally before conditional evaluation, and the reference pack deliberately implements only six of the eleven available hooks. `references/upstream/SOURCE_REVISION.json` records the checked source commit and tree; this is a documentation check, not evidence that the live game runtime was inspected.
 5. Resolve conflicting documentation in this order:
    - The actual target game's live shader validator/header and compilation result, when available.
    - The current API v5 reference pages for hooks, functions, structures, variants, restrictions, texture API, lighting, and pack format.
    - The bundled Japanese source snapshot.
    - Guides and recipes, after checking their code against the current API pages.
    - Internals/reverse-engineering notes, which are hypotheses or build-specific observations unless separately verified.
-6. Do not blindly copy examples. The bundled source includes research notes and recipe snippets that can conflict with v5 or with adjacent examples; reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hooks, and unsupported fields. Audit every copied normalization, division, conditional expression, derivative, coordinate transform, wrap period, and `select()` operand. Retain the known sky/cloud defects in `references/sky-clouds-sun.md`, and consult `references/water-and-ice.md` for derivative ordering, water-depth guards, private fragment data, and double-lighting/fog hazards. Correct the S5 moon-cover double-normalization and the C2/C5/C6 continuous-versus-baked cloud mapping mismatch using references/sky-clouds-sun.md. In the C7 block-cloud DDA, validate the axis-crossing order and current boundary times rather than copying the sample loop by appearance. Re-derive any recipe that disagrees with the current API contract; check zero/NaN hazards and all eight variants.
+6. Do not blindly copy examples. The bundled source includes research notes and recipe snippets that can conflict with v5 or with adjacent examples; reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hooks, and unsupported fields. Audit every copied normalization, division, conditional expression, derivative, coordinate transform, wrap period, `select()` operand order (false value first), and f32 rounding boundary. Retain the known sky/cloud defects in `references/sky-clouds-sun.md`, and consult `references/water-and-ice.md` for derivative ordering, water-depth guards, private fragment data, and double-lighting/fog hazards. Correct the S5 moon-cover double-normalization and the C2/C5/C6 continuous-versus-baked cloud mapping mismatch using references/sky-clouds-sun.md. In the C7 block-cloud DDA, validate the axis-crossing order and current boundary times rather than copying the sample loop by appearance. Re-derive any recipe that disagrees with the current API contract; check zero/NaN hazards and all eight variants.
 
 Source project for attribution and update checks:
 
@@ -67,12 +67,12 @@ The documented target is shader-pack API v5. Confirm this against the target bui
 
 ### Pack and hook contract
 
-- The archive must contain `pack.json` at its root and at least one `.wgsl` file. The loader accepts 1–256 WGSL files. `apiVersion` is the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. `description`, when supplied, must be non-empty. `keepCircleShadows` is an optional boolean.
+- The archive must contain `pack.json` at its root and at least one `.wgsl` file. The loader reads every `.wgsl` file (1–256), concatenates them into one module in lexicographic path order, and ignores non-WGSL files. `pack.wgsl` is a conventional filename, not a special loader entry point; no single WGSL filename is mandatory. `apiVersion` is the JSON number `5`, not the string `"5"`. `name` must be a non-empty string. `description`, when supplied, must be non-empty. `keepCircleShadows` is an optional boolean.
 - Packs contain WGSL, not GLSL. Do not emit JavaScript, shader includes, external network requests, or custom runtime code as if the loader supported them.
 - Hook signatures must match the current reference exactly. Hook inputs are read-only. Copy to a `var` before changing a value.
 - Do not construct output structs directly and do not declare uninitialized output structs. Start from the matching default helper: `bloxdDefaultVertex`, `bloxdDefaultSurface`, `bloxdDefaultLight`, or `bloxdDefaultSkyLight`. Do not substitute a `BloxdSurface` value for the distinct `BloxdLight` return type.
 - Do not declare your own textures or samplers. The engine binds its resources. Use the documented texture API, built-in noise, or cloud-texture hook.
-- Do not declare custom identifiers beginning with `bloxd`. Use a distinctive pack prefix such as `pack` or `sp`. Keep helper names unique because all WGSL files are concatenated into one module in lexicographic path order.
+- Do not declare custom identifiers beginning with `bloxd`. Use a distinctive pack prefix such as `pack` or `sp`. Keep helper names unique because all WGSL files are concatenated into one module in lexicographic path order. Module-scope WGSL declarations are generally order-independent; only module-scope `var` initialization order is order-sensitive.
 - `bloxdTexel`, `bloxdTextureSize`, and `bloxdTexelNeighbourhood` are Surface / Light facilities, not Vertex or Sky facilities. `bloxdSky` is callable from Surface / Light, not from `bloxdSkyLight`. `bloxdSetCloudCover` is callable only from `bloxdSkyLight`.
 - `bloxdOpaqueBehind()` is available only in Liquid variants and must be guarded by `#ifdef BLOXD_SCENE_DEPTH`. Keep every function that can reach it inside the same guard.
 - `BLOXD_LIGHTING` was removed in v5. Use the runtime function `bloxdLit()`.
@@ -97,7 +97,7 @@ Do not assume a definition available in one variant exists in another. `BLOXD_ST
 - Do not use `@` attributes, `enable`, `requires`, `override`, atomics, or f16 types.
 - Do not use `@builtin` inputs such as `fragCoord` or `vertex_index`; they are not exposed by this pack API.
 - Do not declare module-scope `let`; use module-scope `const` or `var`.
-- Preprocessor support is limited to `#define NAME` (no value), `#ifdef`, `#ifndef`, `#else`, and `#endif`. Put directives at the start of a line.
+- `#define NAME` (name only; no value), `#ifdef`, `#ifndef`, `#else`, and `#endif` are the only supported preprocessor directives. Every `#define` is collected across all `.wgsl` files before any conditional is evaluated, so a flag may be defined in a different file and path order does not affect its visibility. An undefined pack flag evaluates false. Do not define `bloxd`-prefixed names, place a `#define` inside a conditional block, use `#elif` / `#undef`, or put more than one `#else` in a conditional block. Put directives at the start of a line.
 - `discard` is forbidden in strict variants. Do not rely on it for a general-purpose pack.
 - Do not use undocumented internal helpers such as `bloxdFragmentBlockPosition` in new work. Prefer documented `flags` or `bloxdWorldPosition`.
 - Do not assume familiar GLSL functions, implicit casts, constructors, or operator precedence. Write valid WGSL types explicitly and parenthesize bitwise expressions.
