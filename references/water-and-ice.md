@@ -76,3 +76,22 @@ Before delivery, confirm:
 - The final pack passes all eight target variants and is visually checked in-game. Structural pack validation alone does not establish WGSL or visual correctness.
 
 The source W12 integration excerpt contains a suspicious extra closing brace after its repeated helper block. Treat fenced examples as reference snippets, check brace balance and duplicate declarations when assembling code, and compile the actual merged `pack.wgsl` rather than trusting the snippet label.
+
+
+## 7. Compose water opacity as an ordered stack
+
+Do not collapse the reference water alpha logic into nested `mix()` calls. The full Liquid Surface path adds five independently controlled contributions in this order:
+
+1. **Depth body:** interpolate `SHALLOW_ALPHA` to `DEEP_ALPHA` using water thickness.
+2. **Grazing mix:** apply the uniform grazing-angle opacity term.
+3. **Texel glint:** under `SPARKLES`, add `glint.x * TEXEL_GLINT * TEXEL_GLINT_ALPHA` to alpha. `TEXEL_GLINT_ALPHA` controls how much opacity the lit texel contributes; it makes a sparkle read as light sitting on the surface rather than a decal behind it.
+4. **Shore foam:** under `BLOXD_SCENE_DEPTH`, combine foam with `max(alpha, foam * FOAM_OPACITY)` so the foam contribution is never translucent.
+5. **Strict floor and clamp:** only after adding the glint and taking the foam maximum, preserve the engine's strict minimum (`max(customAlpha, surface.alpha)` in the correct guarded path), then clamp to `[0, 1]`.
+
+The order matters: add the glint term, apply the foam maximum, and only then apply the strict floor and final clamp. Each feature should contribute one explicit term so its switch can be disabled without changing the others. Guard `BLOXD_ALPHA` and `BLOXD_SCENE_DEPTH` according to the actual conditional field / Liquid-only API contract; never call `bloxdOpaqueBehind()` from Terrain or an unguarded variant.
+
+The upstream reference constants `TEXEL_GLINT_SHARE / TEXEL_GLINT_FOCUS / TEXEL_GLINT_ALPHA` are `0.3 / 450 / 0.6`, with suggested respective ranges `0.15–0.5 / 300–700 / 0.3–0.8`. They are calibration values, not API defaults.
+
+## 8. Keep celestial height separate from fragment daylight
+
+For water and other reflected-sky effects, use the signal that matches the question. `daylight(light)` derives world illumination from `skyLightColour` and changes with a fragment's local lighting; use it for material lighting and grading. `dayBySun(sun)` describes the sun's height in the sky; use it for the reflected sky, glint tint, crest glow, and foam colour so a shadowed pool does not reflect a different sky from a sunlit pool. Gate visibility with `skyLight` / sky openness separately. The reference `dayBySun` treats a world with no sun as day; always check the sun vector before normalization.

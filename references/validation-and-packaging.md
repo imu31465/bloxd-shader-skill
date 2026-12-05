@@ -29,7 +29,7 @@ Read alongside:
 - Handle conditional fields only within their correct preprocessor guards.
 - Avoid expensive nested loops and excessive noise samples. Start with a small number of samples, then add detail only when visual evidence justifies it.
 - Avoid discontinuities at world-coordinate or texture-wrap boundaries.
-- Split files by concern only when it improves maintainability; all WGSL files are combined in lexicographic path order as one module.
+- Split files by concern when it improves maintainability; the loader itself reads every `.wgsl` in the ZIP and combines them in lexicographic path order as one module. No specific entry filename is required, and `#define` flags are collected pack-wide before conditionals are evaluated.
 
 ## Validation layers
 
@@ -51,9 +51,13 @@ The in-game sequence documented by the upstream guide is:
 
 Do not describe a pack as "tested" or "verified" unless the actual relevant validation step was performed. Use precise status wording such as "static review passed; in-game compilation not run."
 
+## Minimal manifest fields
+
+The only required `pack.json` fields are `apiVersion` (JSON number `5`) and `name` (a non-empty string); `author`, `description`, and `keepCircleShadows` are optional. Omit optional fields when their defaults are the desired behavior.
+
 ## Packaging checklist
 
-- [ ] Exactly one `pack.json` at the ZIP root
+- [ ] Exactly one `pack.json` at the ZIP root plus one or more `.wgsl` files
 - [ ] `apiVersion` is numeric `5`
 - [ ] `name` is a non-empty string
 - [ ] Include 1–256 needed `.wgsl` files and required assets (custom textures are not supported by the shader API)

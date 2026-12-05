@@ -16,7 +16,7 @@ import sync_upstream_docs  # noqa: E402
 
 
 class SyncUpstreamDocsTests(unittest.TestCase):
-    def test_raw_files_are_fetched_from_the_recorded_commit(self) -> None:
+    def test_complete_snapshot_is_materialized_from_the_recorded_commit(self) -> None:
         commit_sha = "a" * 40
         tree_sha = "b" * 40
         commit_response = {"sha": commit_sha, "commit": {"tree": {"sha": tree_sha}}}
@@ -42,50 +42,59 @@ class SyncUpstreamDocsTests(unittest.TestCase):
                 ) as fetch_json,
                 patch.object(
                     sync_upstream_docs,
-                    "fetch",
-                    side_effect=[b"# bundled docs\n", b"license text\n"],
-                ) as fetch,
+                    "materialize_snapshot",
+                    return_value=(b"# generated docs\n", b"license text\n"),
+                ) as materialize,
                 redirect_stdout(output),
             ):
                 self.assertEqual(sync_upstream_docs.main(), 0)
 
-            expected_root = (
-                "https://raw.githubusercontent.com/imu31465/"
-                f"Bloxd.io-How-To-Make-Shader-Packs/{commit_sha}"
-            )
-            self.assertEqual(
-                [item.args[0] for item in fetch.call_args_list],
-                [f"{expected_root}/ja/00-full.md", f"{expected_root}/LICENSE"],
-            )
+            materialize.assert_called_once_with(commit_sha)
             self.assertEqual(fetch_json.call_count, 2)
             revision = json.loads((destination / "SOURCE_REVISION.json").read_text(encoding="utf-8"))
             self.assertEqual(revision["commit"], commit_sha)
             self.assertEqual(revision["tree"], tree_sha)
             self.assertEqual(revision["source_page_count"], 2)
-            self.assertEqual((destination / "ja" / "00-full.md").read_bytes(), b"# bundled docs\n")
+            self.assertEqual((destination / "ja" / "00-full.md").read_bytes(), b"# generated docs\n")
             self.assertEqual((destination / "LICENSE").read_bytes(), b"license text\n")
+            self.assertIn("Complete upstream audit bundles were applied", output.getvalue())
 
-    def test_rejects_invalid_commit_sha_before_fetching_raw_files(self) -> None:
+    def test_extract_source_archive_rejects_path_traversal(self) -> None:
+        import io
+        import tarfile
+
+        payload = b"unsafe"
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+            info = tarfile.TarInfo("repo/../escape.txt")
+            info.size = len(payload)
+            archive.addfile(info, io.BytesIO(payload))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaises(RuntimeError):
+                sync_upstream_docs.extract_source_archive(buffer.getvalue(), Path(temporary))
+
+    def test_rejects_invalid_commit_sha_before_materializing_snapshot(self) -> None:
         response = {"sha": "main", "commit": {"tree": {"sha": "b" * 40}}}
         with (
             patch.object(sync_upstream_docs, "fetch_json", return_value=response),
-            patch.object(sync_upstream_docs, "fetch") as fetch,
+            patch.object(sync_upstream_docs, "materialize_snapshot") as materialize,
             redirect_stdout(StringIO()),
         ):
             self.assertEqual(sync_upstream_docs.main(), 1)
-            fetch.assert_not_called()
+            materialize.assert_not_called()
 
-    def test_rejects_truncated_upstream_tree(self) -> None:
+    def test_rejects_truncated_upstream_tree_before_materializing_snapshot(self) -> None:
         commit_sha = "a" * 40
         commit_response = {"sha": commit_sha, "commit": {"tree": {"sha": "b" * 40}}}
         tree_response = {"truncated": True, "tree": []}
         with (
             patch.object(sync_upstream_docs, "fetch_json", side_effect=[commit_response, tree_response]),
-            patch.object(sync_upstream_docs, "fetch") as fetch,
+            patch.object(sync_upstream_docs, "materialize_snapshot") as materialize,
             redirect_stdout(StringIO()),
         ):
             self.assertEqual(sync_upstream_docs.main(), 1)
-            fetch.assert_not_called()
+            materialize.assert_not_called()
 
 
 if __name__ == "__main__":

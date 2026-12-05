@@ -12,6 +12,12 @@ The full Japanese source documentation is bundled at `references/upstream/ja/00-
 
 Do not copy older examples blindly. Reject obsolete `engineColour`, `BLOXD_LIGHTING`, `blockFlags`, v4 hook signatures, and undocumented helpers. `guides/realism.md` contains older conflicting notes; use current `api/lighting.md` and v5 `recipes/realism.md` as the contract and re-check each snippet.
 
+## Loader and preprocessor contract
+
+The ZIP contains `pack.json` and one or more `.wgsl` files. The loader reads **all** `.wgsl` files (1–256) and concatenates them into a single module in lexicographic path order. `pack.wgsl` is a conventional name, not a special entry point; no specific WGSL filename is required. Non-WGSL files are ignored by the shader-module concatenation.
+
+Pack-defined `#define` flags are collected pack-wide: the preprocessor collects `#define` flags from every WGSL file before it evaluates any `#ifdef` or `#ifndef`. A flag can therefore be declared in a later-sorting file or after its use; an undefined pack flag evaluates false. Only `#define NAME`, `#ifdef`, `#ifndef`, `#else`, and `#endif` are supported. `#define` accepts a flag name only (no value) and cannot be nested inside a conditional. Names beginning with `bloxd` are reserved case-insensitively; `#elif` and `#undef` are unsupported; a conditional block may contain only one `#else`. Put directives at the start of a line.
+
 ## Hooks and render targets
 
 Ten standard hooks: nine material hooks plus Earth Sky. One optional cloud-bake hook is separate.
